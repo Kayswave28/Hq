@@ -1,5 +1,6 @@
 
 
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -158,7 +159,7 @@ p,.muted {color:var(--muted);line-height:1.55}
   line-height:1.5;
   color:#d4e4f2;
 }
-#simulationView {padding:0}
+#simulationPage {padding:0}
 #scene {
   width:100%;
   height:72vh;
@@ -459,16 +460,22 @@ let state = {
  activity:[],
  selectedDept:0
 };
+
 let currentBrief = "";
 let threeReady = false;
 let renderer,scene,camera,controls;
 let employees = [];
 let labelsVisible = true;
+const roomLabels = [];
 
 function save() {
- try {localStorage.setItem("AI_ECOM_HQ_MAIN_V1",JSON.stringify(state))}
- catch(e) {console.warn("Local save unavailable",e)}
+ try {
+  localStorage.setItem("AI_ECOM_HQ_MAIN_V1",JSON.stringify(state));
+ } catch(e) {
+  console.warn("Local save unavailable",e);
+ }
 }
+
 function load() {
  try {
   const saved=localStorage.getItem("AI_ECOM_HQ_MAIN_V1");
@@ -476,36 +483,55 @@ function load() {
    const parsed=JSON.parse(saved);
    state={...state,...parsed};
   }
- } catch(e) {console.warn(e)}
+ } catch(e) {
+  console.warn(e);
+ }
 }
+
 function log(message) {
  state.activity.unshift({message,date:new Date().toLocaleString()});
  state.activity=state.activity.slice(0,40);
  save();
  renderAll();
 }
+
 function escapeHTML(value) {
  return String(value??"").replace(/[&<>"']/g,c=>({
-  "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
+  "&":"&amp;",
+  "<":"&lt;",
+  ">":"&gt;",
+  '"':"&quot;",
+  "'":"&#39;"
  }[c]));
 }
 
 /* NAVIGATION */
 window.showPage = function(page) {
  const pages=["dashboard","departments","tasks","reviews","memory","simulation"];
+
  pages.forEach(p=>{
   document.getElementById(p+"Page").classList.toggle("hidden",p!==page);
  });
+
  document.querySelectorAll("nav button").forEach(b=>b.classList.remove("active"));
+
  const buttonMap={dashboard:"dashBtn",simulation:"officeBtn"};
  const button=document.getElementById(buttonMap[page]||"");
+
  if(button) button.classList.add("active");
- if(page==="simulation") setTimeout(initThree,80);
+
+ if(page==="simulation") {
+  setTimeout(()=>{
+   initThree();
+   resizeThree();
+  },100);
+ }
 };
 
 /* DEPARTMENT DIRECTORY */
 function renderDepartments() {
  const grid=document.getElementById("departmentGrid");
+
  grid.innerHTML=departments.map((d,i)=>`
   <div class="dept">
    <div class="emoji">${d[0]}</div>
@@ -515,22 +541,43 @@ function renderDepartments() {
    <button onclick="selectDepartment(${i})">Open department</button>
   </div>
  `).join("");
- document.getElementById("newTaskDept").innerHTML=departments.map((d,i)=>`<option value="${i}">${escapeHTML(d[1])}</option>`).join("");
- document.getElementById("reportDept").innerHTML=departments.map((d,i)=>`<option value="${i}">${escapeHTML(d[1])}</option>`).join("");
+
+ document.getElementById("newTaskDept").innerHTML=departments.map((d,i)=>
+  `<option value="${i}">${escapeHTML(d[1])}</option>`
+ ).join("");
+
+ document.getElementById("reportDept").innerHTML=departments.map((d,i)=>
+  `<option value="${i}">${escapeHTML(d[1])}</option>`
+ ).join("");
 }
+
 window.selectDepartment=function(i) {
  state.selectedDept=i;
+
  const d=departments[i];
  const tasks=state.tasks.filter(t=>t.dept===i);
+
  document.getElementById("departmentDetail").innerHTML=`
   <h3>${d[0]} ${escapeHTML(d[1])}</h3>
   <div class="pill">${escapeHTML(d[2])}</div>
   <p>${escapeHTML(d[3])}</p>
   <h3>Department task instruction</h3>
-  <div class="memoryitem">${escapeHTML(d[2])}, you are responsible for ${escapeHTML(d[1])}. ${escapeHTML(d[3])} Work only within your assigned role. Distinguish verified facts from assumptions. Cite sources when research is required. Report limitations and risks. Do not perform external actions, make purchases, publish content or contact suppliers. Escalate decisions requiring CEO approval.</div>
+  <div class="memoryitem">
+   ${escapeHTML(d[2])}, you are responsible for ${escapeHTML(d[1])}.
+   ${escapeHTML(d[3])}
+   Work only within your assigned role. Distinguish verified facts from assumptions.
+   Cite sources when research is required. Report limitations and risks.
+   Do not perform external actions, make purchases, publish content or contact suppliers.
+   Escalate decisions requiring CEO approval.
+  </div>
   <button class="primary" onclick="showPage('tasks');document.getElementById('newTaskDept').value='${i}'">＋ Assign task</button>
   <h3>Department tasks (${tasks.length})</h3>
-  ${tasks.map(t=>`<div class="taskitem"><b>${escapeHTML(t.title)}</b><p class="small">${escapeHTML(t.status)} · ${escapeHTML(t.gate)}</p></div>`).join("")||"<p>No tasks assigned yet.</p>"}
+  ${tasks.map(t=>`
+   <div class="taskitem">
+    <b>${escapeHTML(t.title)}</b>
+    <p class="small">${escapeHTML(t.status)} · ${escapeHTML(t.gate)}</p>
+   </div>
+  `).join("")||"<p>No tasks assigned yet.</p>"}
  `;
 };
 
@@ -540,22 +587,41 @@ window.addTask=function() {
  const dept=Number(document.getElementById("newTaskDept").value);
  const gate=document.getElementById("newTaskGate").value;
  const desc=document.getElementById("newTaskDesc").value.trim();
- if(!title||!desc) {alert("Please enter a task title and instructions.");return}
- state.tasks.push({id:"task-"+Date.now(),title,dept,gate,desc,status:"Queued"});
+
+ if(!title||!desc) {
+  alert("Please enter a task title and instructions.");
+  return;
+ }
+
+ state.tasks.push({
+  id:"task-"+Date.now(),
+  title,
+  dept,
+  gate,
+  desc,
+  status:"Queued"
+ });
+
  document.getElementById("newTaskTitle").value="";
  document.getElementById("newTaskDesc").value="";
+
  log("New task created: "+title);
 };
+
 window.updateTask=function(id,field,value) {
  const t=state.tasks.find(x=>x.id===id);
  if(!t)return;
+
  t[field]=value;
  log("Task updated: "+t.title+" · "+field+" changed.");
 };
+
 window.prepareBrief=function(id) {
  const t=state.tasks.find(x=>x.id===id);
  if(!t)return;
+
  const d=departments[t.dept];
+
  currentBrief=`AI E-COMMERCE HQ — DEPARTMENT TASK BRIEF
 
 Department: ${d[1]}
@@ -587,13 +653,29 @@ REPORT FORMAT:
 6. Recommendation
 7. Next step
 8. CEO approval required?`;
+
  document.getElementById("taskBrief").textContent=currentBrief;
- document.getElementById("taskBrief").scrollIntoView({behavior:"smooth",block:"center"});
+ document.getElementById("taskBrief").scrollIntoView({
+  behavior:"smooth",
+  block:"center"
+ });
 };
+
 window.copyBrief=function() {
- if(!currentBrief){alert("Prepare a task brief first.");return}
- navigator.clipboard?.writeText(currentBrief).then(()=>alert("Task brief copied. Paste it into ChatGPT.")).catch(()=>alert("Select and copy the task brief manually."));
+ if(!currentBrief) {
+  alert("Prepare a task brief first.");
+  return;
+ }
+
+ if(navigator.clipboard?.writeText) {
+  navigator.clipboard.writeText(currentBrief)
+   .then(()=>alert("Task brief copied. Paste it into ChatGPT."))
+   .catch(()=>alert("Select and copy the task brief manually."));
+ } else {
+  alert("Select and copy the task brief manually.");
+ }
 };
+
 function renderTasks() {
  document.getElementById("taskList").innerHTML=state.tasks.map(t=>`
   <div class="taskitem">
@@ -602,10 +684,14 @@ function renderTasks() {
    <p>${escapeHTML(t.desc)}</p>
    <div class="row">
     <select onchange="updateTask('${t.id}','status',this.value)">
-     ${["Queued","Working","Blocked","Done"].map(s=>`<option ${t.status===s?"selected":""}>${s}</option>`).join("")}
+     ${["Queued","Working","Blocked","Done"].map(s=>
+      `<option ${t.status===s?"selected":""}>${s}</option>`
+     ).join("")}
     </select>
     <select onchange="updateTask('${t.id}','gate',this.value)">
-     ${["GREEN","YELLOW","RED"].map(s=>`<option ${t.gate===s?"selected":""}>${s}</option>`).join("")}
+     ${["GREEN","YELLOW","RED"].map(s=>
+      `<option ${t.gate===s?"selected":""}>${s}</option>`
+     ).join("")}
     </select>
    </div>
    <div class="actions">
@@ -615,8 +701,10 @@ function renderTasks() {
   </div>
  `).join("")||"<p>No tasks available.</p>";
 }
+
 window.deleteTask=function(id) {
  if(!confirm("Delete this task?"))return;
+
  state.tasks=state.tasks.filter(t=>t.id!==id);
  log("Task deleted.");
 };
@@ -626,25 +714,37 @@ window.submitReport=function() {
  const dept=Number(document.getElementById("reportDept").value);
  const title=document.getElementById("reportTitle").value.trim();
  const body=document.getElementById("reportBody").value.trim();
- if(!title||!body){alert("Enter a report title and report content.");return}
+
+ if(!title||!body) {
+  alert("Enter a report title and report content.");
+  return;
+ }
+
  state.reports.push({
   id:"report-"+Date.now(),
-  dept,title,body,
+  dept,
+  title,
+  body,
   task:document.getElementById("reportTask").value,
   gate:document.getElementById("reportGate").value,
   status:"Pending review",
   date:new Date().toLocaleString()
  });
+
  document.getElementById("reportTitle").value="";
  document.getElementById("reportBody").value="";
  document.getElementById("reportTask").value="";
+
  log("Report submitted by "+departments[dept][2]);
 };
+
 window.reviewReport=function(id,action) {
  const r=state.reports.find(x=>x.id===id);
  if(!r)return;
+
  if(action==="Accept") {
   r.status="Accepted";
+
   state.memory.push({
    id:"memory-"+Date.now(),
    type:"Accepted report",
@@ -652,20 +752,37 @@ window.reviewReport=function(id,action) {
    body:r.body,
    date:new Date().toLocaleString()
   });
+
  } else if(action==="Revise") {
   r.status="Revision requested";
+
  } else if(action==="Decision") {
   r.status="CEO decision required";
  }
+
  log("Executive Manager: "+action+" — "+r.title);
 };
+
 function renderReports() {
- const pending=state.reports.filter(r=>r.status==="Pending review"||r.status==="Revision requested");
+ const pending=state.reports.filter(r=>
+  r.status==="Pending review"||r.status==="Revision requested"
+ );
+
  const accepted=state.reports.filter(r=>r.status==="Accepted");
- const decisions=state.reports.filter(r=>r.status==="CEO decision required"||r.gate==="YELLOW"||r.gate==="RED");
+
+ const decisions=state.reports.filter(r=>
+  r.status==="CEO decision required"||
+  ((r.gate==="YELLOW"||r.gate==="RED")&&r.status!=="Accepted")
+ );
+
  document.getElementById("reportInbox").innerHTML=pending.map(r=>`
-  <div class="reportitem"><b>${escapeHTML(r.title)}</b>
-   <p class="small">${escapeHTML(departments[r.dept][1])} · ${escapeHTML(r.date)} · ${escapeHTML(r.status)}</p>
+  <div class="reportitem">
+   <b>${escapeHTML(r.title)}</b>
+   <p class="small">
+    ${escapeHTML(departments[r.dept][1])} ·
+    ${escapeHTML(r.date)} ·
+    ${escapeHTML(r.status)}
+   </p>
    <p>${escapeHTML(r.body)}</p>
    <div class="actions">
     <button class="good" onclick="reviewReport('${r.id}','Accept')">Accept report</button>
@@ -674,29 +791,56 @@ function renderReports() {
    </div>
   </div>
  `).join("")||"<p>No reports awaiting review.</p>";
- document.getElementById("acceptedReports").innerHTML=accepted.map(r=>`<div class="memoryitem"><b>${escapeHTML(r.title)}</b><p class="small">${escapeHTML(r.date)}</p>${escapeHTML(r.body)}</div>`).join("")||"<p>No accepted reports yet.</p>";
- document.getElementById("approvalQueue").innerHTML=decisions.map(r=>`<div class="reportitem"><span class="pill ${r.gate==="RED"?"red":"yellow"}">${escapeHTML(r.gate)}</span><b> ${escapeHTML(r.title)}</b><p>${escapeHTML(r.status)}</p>${escapeHTML(r.body)}</div>`).join("")||"<p>No CEO decisions waiting.</p>";
+
+ document.getElementById("acceptedReports").innerHTML=accepted.map(r=>`
+  <div class="memoryitem">
+   <b>${escapeHTML(r.title)}</b>
+   <p class="small">${escapeHTML(r.date)}</p>
+   ${escapeHTML(r.body)}
+  </div>
+ `).join("")||"<p>No accepted reports yet.</p>";
+
+ document.getElementById("approvalQueue").innerHTML=decisions.map(r=>`
+  <div class="reportitem">
+   <span class="pill ${r.gate==="RED"?"red":"yellow"}">${escapeHTML(r.gate)}</span>
+   <b> ${escapeHTML(r.title)}</b>
+   <p>${escapeHTML(r.status)}</p>
+   ${escapeHTML(r.body)}
+  </div>
+ `).join("")||"<p>No CEO decisions waiting.</p>";
 }
 
 /* BUSINESS MEMORY */
 window.addMemory=function() {
  const title=document.getElementById("memoryTitle").value.trim();
  const body=document.getElementById("memoryBody").value.trim();
- if(!title||!body){alert("Enter a title and memory content.");return}
+
+ if(!title||!body) {
+  alert("Enter a title and memory content.");
+  return;
+ }
+
  state.memory.push({
   id:"memory-"+Date.now(),
   type:document.getElementById("memoryType").value,
-  title,body,date:new Date().toLocaleString()
+  title,
+  body,
+  date:new Date().toLocaleString()
  });
+
  document.getElementById("memoryTitle").value="";
  document.getElementById("memoryBody").value="";
+
  log("Shared business memory updated: "+title);
 };
+
 window.deleteMemory=function(id) {
  if(!confirm("Delete this memory record?"))return;
+
  state.memory=state.memory.filter(m=>m.id!==id);
  log("Memory record deleted.");
 };
+
 function renderMemory() {
  document.getElementById("memoryList").innerHTML=state.memory.map(m=>`
   <div class="memoryitem">
@@ -707,9 +851,14 @@ function renderMemory() {
    <button onclick="deleteMemory('${m.id}')">Delete record</button>
   </div>
  `).join("")||"<p>No shared memory records yet.</p>";
-};
+}
+
 window.exportMemory=function() {
- downloadFile("HQ-business-memory.json",JSON.stringify(state.memory,null,2),"application/json");
+ downloadFile(
+  "HQ-business-memory.json",
+  JSON.stringify(state.memory,null,2),
+  "application/json"
+ );
 };
 
 /* BACKUP */
@@ -717,50 +866,98 @@ function downloadFile(name,content,type) {
  const blob=new Blob([content],{type});
  const url=URL.createObjectURL(blob);
  const a=document.createElement("a");
- a.href=url;a.download=name;a.click();
+
+ a.href=url;
+ a.download=name;
+ a.click();
+
  URL.revokeObjectURL(url);
 }
+
 window.exportBackup=function() {
- downloadFile("AI-Ecommerce-HQ-backup.json",JSON.stringify(state,null,2),"application/json");
+ downloadFile(
+  "AI-Ecommerce-HQ-backup.json",
+  JSON.stringify(state,null,2),
+  "application/json"
+ );
 };
+
 window.importBackup=function(file) {
  const reader=new FileReader();
+
  reader.onload=()=>{
   try {
    state=JSON.parse(reader.result);
-   save();renderAll();alert("HQ backup restored.");
-  } catch(e) {alert("That backup file could not be read.")}
+   save();
+   renderAll();
+   alert("HQ backup restored.");
+  } catch(e) {
+   alert("That backup file could not be read.");
+  }
  };
+
  reader.readAsText(file);
 };
 
 /* DASHBOARD AND COUNTS */
 function renderDashboard() {
  const open=state.tasks.filter(t=>t.status!=="Done").length;
- const pending=state.reports.filter(r=>r.status==="Pending review").length;
- const approvals=state.reports.filter(r=>r.status==="CEO decision required"||r.gate==="YELLOW"||r.gate==="RED").length;
+
+ const pending=state.reports.filter(r=>
+  r.status==="Pending review"||r.status==="Revision requested"
+ ).length;
+
+ const approvals=state.reports.filter(r=>
+  r.status==="CEO decision required"||
+  ((r.gate==="YELLOW"||r.gate==="RED")&&r.status!=="Accepted")
+ ).length;
+
  document.getElementById("openCount").textContent=open;
  document.getElementById("reportCount").textContent=pending;
  document.getElementById("approvalCount").textContent=approvals;
- document.getElementById("dashboardActivity").innerHTML=state.activity.slice(0,8).map(a=>`<div class="memoryitem"><b>${escapeHTML(a.message)}</b><p class="small">${escapeHTML(a.date)}</p></div>`).join("")||"<p>No activity recorded yet.</p>";
+
+ document.getElementById("dashboardActivity").innerHTML=
+  state.activity.slice(0,8).map(a=>`
+   <div class="memoryitem">
+    <b>${escapeHTML(a.message)}</b>
+    <p class="small">${escapeHTML(a.date)}</p>
+   </div>
+  `).join("")||"<p>No activity recorded yet.</p>";
 }
+
 function renderAll() {
- renderDashboard();renderDepartments();renderTasks();renderReports();renderMemory();
+ renderDashboard();
+ renderDepartments();
+ renderTasks();
+ renderReports();
+ renderMemory();
  save();
 }
 
 /* THREE.JS OFFICE SIMULATION */
 function initThree() {
- if(threeReady) {renderer.setSize(document.getElementById("scene").clientWidth,document.getElementById("scene").clientHeight);return}
+ if(threeReady) {
+  resizeThree();
+  return;
+ }
+
  const container=document.getElementById("scene");
+
  if(!container||container.clientWidth===0)return;
+
  threeReady=true;
 
  scene=new THREE.Scene();
  scene.background=new THREE.Color(0x101722);
  scene.fog=new THREE.Fog(0x101722,35,75);
 
- camera=new THREE.PerspectiveCamera(42,container.clientWidth/container.clientHeight,.1,150);
+ camera=new THREE.PerspectiveCamera(
+  42,
+  container.clientWidth/container.clientHeight,
+  .1,
+  150
+ );
+
  camera.position.set(20,20,25);
 
  renderer=new THREE.WebGLRenderer({antialias:true});
@@ -771,6 +968,7 @@ function initThree() {
  renderer.outputColorSpace=THREE.SRGBColorSpace;
  renderer.toneMapping=THREE.ACESFilmicToneMapping;
  renderer.toneMappingExposure=1.15;
+
  container.appendChild(renderer.domElement);
 
  controls=new OrbitControls(camera,renderer.domElement);
@@ -781,6 +979,7 @@ function initThree() {
  controls.maxDistance=45;
 
  scene.add(new THREE.HemisphereLight(0xc8e3ff,0x46505b,2));
+
  const sun=new THREE.DirectionalLight(0xffe4c2,3);
  sun.position.set(-12,20,12);
  sun.castShadow=true;
@@ -790,39 +989,94 @@ function initThree() {
  const mat={
   floor:new THREE.MeshStandardMaterial({color:0x687887,roughness:.8}),
   wall:new THREE.MeshStandardMaterial({color:0xd8e0e8}),
-  glass:new THREE.MeshPhysicalMaterial({color:0x83c8e8,transparent:true,opacity:.22,roughness:.15}),
+  glass:new THREE.MeshPhysicalMaterial({
+   color:0x83c8e8,
+   transparent:true,
+   opacity:.22,
+   roughness:.15
+  }),
   wood:new THREE.MeshStandardMaterial({color:0x916d4e}),
   dark:new THREE.MeshStandardMaterial({color:0x172638}),
-  metal:new THREE.MeshStandardMaterial({color:0x8d9aa7,metalness:.55,roughness:.35}),
-  screen:new THREE.MeshStandardMaterial({color:0x10283d,emissive:0x164e70,emissiveIntensity:1}),
+  metal:new THREE.MeshStandardMaterial({
+   color:0x8d9aa7,
+   metalness:.55,
+   roughness:.35
+  }),
+  screen:new THREE.MeshStandardMaterial({
+   color:0x10283d,
+   emissive:0x164e70,
+   emissiveIntensity:1
+  }),
   green:new THREE.MeshStandardMaterial({color:0x347d65})
  };
+
  function box(name,x,y,z,sx,sy,sz,material,parent=scene) {
-  const m=new THREE.Mesh(new THREE.BoxGeometry(sx,sy,sz),material);
-  m.name=name;m.position.set(x,y,z);
-  m.castShadow=true;m.receiveShadow=true;
-  parent.add(m);return m;
- }
- function floorLabel(text,x,z) {
-  const c=document.createElement("canvas");c.width=512;c.height=128;
-  const ctx=c.getContext("2d");
-  ctx.fillStyle="#ffffff";ctx.font="bold 44px Arial";ctx.textAlign="center";
-  ctx.fillText(text,256,78);
-  const tex=new THREE.CanvasTexture(c);
-  const m=new THREE.Mesh(new THREE.PlaneGeometry(4,1),new THREE.MeshBasicMaterial({map:tex,transparent:true,side:THREE.DoubleSide}));
-  m.rotation.x=-Math.PI/2;m.position.set(x,.06,z);scene.add(m);
+  const m=new THREE.Mesh(
+   new THREE.BoxGeometry(sx,sy,sz),
+   material
+  );
+
+  m.name=name;
+  m.position.set(x,y,z);
+  m.castShadow=true;
+  m.receiveShadow=true;
+  parent.add(m);
+
   return m;
  }
+
+ function floorLabel(text,x,z) {
+  const c=document.createElement("canvas");
+  c.width=512;
+  c.height=128;
+
+  const ctx=c.getContext("2d");
+  ctx.fillStyle="#ffffff";
+  ctx.font="bold 44px Arial";
+  ctx.textAlign="center";
+  ctx.fillText(text,256,78);
+
+  const tex=new THREE.CanvasTexture(c);
+
+  const m=new THREE.Mesh(
+   new THREE.PlaneGeometry(4,1),
+   new THREE.MeshBasicMaterial({
+    map:tex,
+    transparent:true,
+    side:THREE.DoubleSide
+   })
+  );
+
+  m.rotation.x=-Math.PI/2;
+  m.position.set(x,.06,z);
+  m.visible=labelsVisible;
+
+  scene.add(m);
+  roomLabels.push(m);
+
+  return m;
+ }
+
  function room(name,x,z,w,d,color) {
-  box(name+" floor",x,.03,z,w,.08,d,new THREE.MeshStandardMaterial({color}));
+  box(
+   name+" floor",
+   x,.03,z,w,.08,d,
+   new THREE.MeshStandardMaterial({color})
+  );
+
   box(name+" rear wall",x,.9,z-d/2,w,1.8,.15,mat.wall);
   box(name+" left wall",x-w/2,.9,z,.15,1.8,d,mat.wall);
   box(name+" right wall",x+w/2,.9,z,.15,1.8,d,mat.wall);
   box(name+" glass",x,.9,z+d/2,w,1.8,.08,mat.glass);
+
   floorLabel(name.toUpperCase(),x,z);
  }
+
  function desk(x,z) {
-  const g=new THREE.Group();g.position.set(x,0,z);scene.add(g);
+  const g=new THREE.Group();
+  g.position.set(x,0,z);
+  scene.add(g);
+
   box("Desk",0,.85,0,1.5,.12,.8,mat.wood,g);
   box("Monitor",0,1.35,-.2,.8,.5,.08,mat.dark,g);
   box("Screen",0,1.36,-.15,.7,.4,.02,mat.screen,g);
@@ -831,33 +1085,80 @@ function initThree() {
   box("Desk leg",.6,.4,0,.08,.8,.08,mat.metal,g);
   box("Chair",0,.5,.85,.6,.12,.6,mat.dark,g);
  }
+
  function avatar(index,x,z) {
   const d=departments[index];
+
   const g=new THREE.Group();
   g.position.set(x,0,z);
-  g.userData={name:d[2],department:d[1],index};
+
+  g.userData={
+   name:d[2],
+   department:d[1],
+   index
+  };
+
   g.name=d[2];
-  const color=[0x497da6,0x8b6caa,0xb96e87,0x4f9a83,0xc28d4c,0x4e80b5,0x8c9c56,0x9b6c54,0x528d9c,0x8b729c][index];
-  const body=new THREE.Mesh(new THREE.CapsuleGeometry(.25,.65,5,10),new THREE.MeshStandardMaterial({color}));
-  body.position.y=.8;body.castShadow=true;g.add(body);
-  const head=new THREE.Mesh(new THREE.SphereGeometry(.23,16,16),new THREE.MeshStandardMaterial({color:0xd5a47f}));
-  head.position.y=1.42;g.add(head);
-  const hair=new THREE.Mesh(new THREE.SphereGeometry(.235,16,12,0,Math.PI*2,0,Math.PI*.55),new THREE.MeshStandardMaterial({color:0x34271f}));
-  hair.position.y=1.49;g.add(hair);
-  scene.add(g);employees.push(g);
+
+  const color=[
+   0x497da6,
+   0x8b6caa,
+   0xb96e87,
+   0x4f9a83,
+   0xc28d4c,
+   0x4e80b5,
+   0x8c9c56,
+   0x9b6c54,
+   0x528d9c,
+   0x8b729c
+  ][index];
+
+  const body=new THREE.Mesh(
+   new THREE.CapsuleGeometry(.25,.65,5,10),
+   new THREE.MeshStandardMaterial({color})
+  );
+
+  body.position.y=.8;
+  body.castShadow=true;
+  g.add(body);
+
+  const head=new THREE.Mesh(
+   new THREE.SphereGeometry(.23,16,16),
+   new THREE.MeshStandardMaterial({color:0xd5a47f})
+  );
+
+  head.position.y=1.42;
+  g.add(head);
+
+  const hair=new THREE.Mesh(
+   new THREE.SphereGeometry(
+    .235,16,12,0,Math.PI*2,0,Math.PI*.55
+   ),
+   new THREE.MeshStandardMaterial({color:0x34271f})
+  );
+
+  hair.position.y=1.49;
+  g.add(hair);
+
+  scene.add(g);
+  employees.push(g);
  }
+
+ /* MAIN BUILDING */
  box("Main floor",0,-.12,0,25,.25,19,mat.floor);
  box("North wall",0,1,-9.5,25,2,.25,mat.wall);
  box("South wall",0,1,9.5,25,2,.25,mat.wall);
  box("West wall",-12.5,1,0,.25,2,19,mat.wall);
  box("East wall",12.5,1,0,.25,2,19,mat.wall);
 
+ /* OFFICE ROOMS */
  room("Executive Suite",-8,-5,7,6,0x263b50);
  room("Conference Room",0,-5,7,6,0x344a5b);
  room("Marketing",-7,3,7,5,0x435767);
  room("Operations",0,3,7,5,0x405568);
  room("Technology",7,3,7,5,0x354c60);
 
+ /* FURNITURE */
  box("CEO desk",-8,.85,-5,3,.14,1.4,mat.wood);
  box("Reception desk",7,.65,-5,3,.9,1.1,mat.wood);
  box("Conference table",0,.8,-5,4,.15,1.8,mat.wood);
@@ -865,73 +1166,117 @@ function initThree() {
  box("Kitchen counter",3,.55,8.5,3,.9,.6,mat.dark);
 
  for(let i=0;i<3;i++) {
-  desk(-8+i*1.8,1.5);desk(-8+i*1.8,4);
-  desk(-1+i*1.8,1.5);desk(-1+i*1.8,4);
-  desk(6+i*1.8,1.5);desk(6+i*1.8,4);
+  desk(-8+i*1.8,1.5);
+  desk(-8+i*1.8,4);
+
+  desk(-1+i*1.8,1.5);
+  desk(-1+i*1.8,4);
+
+  desk(6+i*1.8,1.5);
+  desk(6+i*1.8,4);
  }
+
+ /* TEN AI EMPLOYEES */
  const positions=[
-  [-9,-4],[-7,2.4],[-5,3.5],[-1,2.4],[1,3.6],
-  [6,2.4],[8,3.6],[9,6],[-4,7],[0,-3]
+  [-9,-4],
+  [-7,2.4],
+  [-5,3.5],
+  [-1,2.4],
+  [1,3.6],
+  [6,2.4],
+  [8,3.6],
+  [9,6],
+  [-4,7],
+  [0,-3]
  ];
+
  positions.forEach((p,i)=>avatar(i,p[0],p[1]));
 
+ /* CEILING LIGHTING */
  for(let x=-9;x<=9;x+=6) {
   for(let z=-6;z<=6;z+=6) {
    const light=new THREE.PointLight(0xffe5bd,30,8);
-   light.position.set(x,3.5,z);scene.add(light);
+   light.position.set(x,3.5,z);
+   scene.add(light);
   }
  }
+
+ /* EMPLOYEE SELECTION */
  const raycaster=new THREE.Raycaster();
  const pointer=new THREE.Vector2();
+
  renderer.domElement.addEventListener("pointerdown",event=>{
-  pointer.x=(event.clientX/renderer.domElement.clientWidth)*2-1;
-  pointer.y=-(event.clientY/renderer.domElement.clientHeight)*2+1;
+  const rect=renderer.domElement.getBoundingClientRect();
+
+  pointer.x=((event.clientX-rect.left)/rect.width)*2-1;
+  pointer.y=-((event.clientY-rect.top)/rect.height)*2+1;
+
   raycaster.setFromCamera(pointer,camera);
+
   const hits=raycaster.intersectObjects(employees,true);
   if(!hits.length)return;
+
   let obj=hits[0].object;
-  while(obj&&!obj.userData.name)obj=obj.parent;
+
+  while(obj&&!obj.userData.name) {
+   obj=obj.parent;
+  }
+
   if(!obj)return;
+
   const d=departments[obj.userData.index];
+
   document.getElementById("employeeName").textContent=d[2];
-  document.getElementById("employeeInfo").textContent=d[1]+". "+d[3];
+
+  document.getElementById("employeeInfo").textContent=
+   d[1]+". "+d[3];
  });
 
  window.addEventListener("resize",resizeThree);
+
  function animate() {
   requestAnimationFrame(animate);
   controls.update();
   renderer.render(scene,camera);
  }
+
  animate();
 }
+
 function resizeThree() {
  if(!renderer||!camera)return;
+
  const el=document.getElementById("scene");
- if(!el||!el.clientWidth)return;
+
+ if(!el||!el.clientWidth||!el.clientHeight)return;
+
  camera.aspect=el.clientWidth/el.clientHeight;
  camera.updateProjectionMatrix();
+
  renderer.setSize(el.clientWidth,el.clientHeight);
 }
+
 window.resetCamera=function() {
  if(!camera||!controls)return;
+
  camera.position.set(20,20,25);
  controls.target.set(0,0,0);
  controls.update();
 };
+
 window.toggleLabels=function() {
  labelsVisible=!labelsVisible;
-};
-</script>
 
-<script>
-/* BRIDGE BETWEEN PAGE CONTROLS AND MODULE CODE */
-window.addEventListener("DOMContentLoaded",()=>{
- load();
- renderAll();
-});
+ roomLabels.forEach(label=>{
+  label.visible=labelsVisible;
+ });
+};
+
+/* INITIALIZE THE HEADQUARTERS */
+load();
+renderAll();
+
 </script>
 
 </body>
 </html>
-
