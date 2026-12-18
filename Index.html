@@ -35,6 +35,10 @@ button {
   color:white;
 }
 button:hover {filter:brightness(1.15)}
+button:focus-visible {
+  outline:3px solid #ffe08a;
+  outline-offset:3px;
+}
 button.primary {background:#267caf;border-color:#398fbe}
 button.good {background:#246b53}
 button.warning {background:#826323}
@@ -303,10 +307,10 @@ p,.muted {color:var(--muted);line-height:1.55}
   pointer-events:auto;
 }
 #gameHint {
-  top:15px;
+  top:140px;
   left:50%;
   transform:translateX(-50%);
-  max-width:calc(100% - 190px);
+  width:min(760px,calc(100% - 32px));
   padding:9px 14px;
   background:rgba(17,30,45,.9);
   color:#fff;
@@ -314,6 +318,8 @@ p,.muted {color:var(--muted);line-height:1.55}
   border-radius:9px;
   font-size:12px;
   text-align:center;
+  line-height:1.45;
+  white-space:normal;
 }
 #gameInfo {
   top:15px;
@@ -402,7 +408,7 @@ body.game-active #scene {
 body.game-active #officeCanvas {width:100%;height:100%}
 @media(max-width:600px) {
   #gameInfo {top:auto;bottom:150px;left:10px;width:min(230px,calc(100% - 20px))}
-  #gameHint {top:10px;max-width:calc(100% - 145px);font-size:10px}
+  #gameHint {top:58px;left:10px;transform:none;width:calc(100% - 20px);font-size:10px}
   #gameExit {top:10px;right:10px;padding:8px;font-size:12px}
   #gamePad {left:10px;bottom:12px;grid-template-columns:repeat(3,43px)}
   #gamePad button,#gameZoom button {min-width:43px;min-height:43px}
@@ -632,20 +638,20 @@ Next step:"></textarea>
     <div id="scene">
       <canvas id="officeCanvas" aria-label="3D AI office"></canvas>
       <div id="sceneStatus" class="hidden" role="status" aria-live="polite"></div>
-      <div id="gameControls" aria-label="Game controls">
-        <div id="gameHint">WASD / arrows to move · right-drag to look · E to interact</div>
+      <div id="gameControls" role="group" aria-label="Game controls" aria-describedby="gameHint">
+        <div id="gameHint" role="note" aria-label="Game controls">WASD / arrows move · I/J/K/L or right-drag look · +/- zoom · R reset · E interact · Esc exit · Tab then Enter/Space activates buttons</div>
         <div id="gameInfo" role="status" aria-live="polite">
           <strong id="gameMessage">Welcome to HQ</strong>
           <p id="gameContext">Walk near an employee, computer, desk, or department entrance and press E.</p>
         </div>
         <button id="gameExit" onclick="exitGame()">Exit to Dashboard</button>
-        <div id="gamePad" aria-label="Movement controls">
+        <div id="gamePad" role="group" aria-label="Movement controls">
           <span></span><button type="button" data-move="ArrowUp" aria-label="Move forward">▲</button><span></span>
           <button type="button" data-move="ArrowLeft" aria-label="Move left">◀</button>
           <button type="button" data-move="ArrowDown" aria-label="Move backward">▼</button>
           <button type="button" data-move="ArrowRight" aria-label="Move right">▶</button>
         </div>
-        <div id="gameZoom" aria-label="Camera zoom controls">
+        <div id="gameZoom" role="group" aria-label="Camera zoom controls">
           <button type="button" onclick="zoomGameCamera(-1)" aria-label="Zoom in">+</button>
           <button type="button" onclick="zoomGameCamera(1)" aria-label="Zoom out">−</button>
         </div>
@@ -711,8 +717,13 @@ let playerCollider=null;
 let playerVisuals=null;
 let gameActive=false;
 let gameListenersAttached=false;
+let gameReturnFocus=null;
 let cameraPointer=null;
 const gameKeys=new Set();
+const cameraKeys=new Set();
+const padKeys=new Set();
+const padPulseKeys=new Set();
+const padPulseTimers=new Map();
 const interactables=[];
 let employees = [];
 let labelsVisible = true;
@@ -1812,6 +1823,16 @@ function stopBabylonRenderLoop() {
  babylonLoopRunning=false;
 }
 
+function releaseGameInputs() {
+ gameKeys.clear();
+ cameraKeys.clear();
+ padKeys.clear();
+ padPulseKeys.clear();
+ for(const timer of padPulseTimers.values())clearTimeout(timer);
+ padPulseTimers.clear();
+ cameraPointer=null;
+}
+
 function attachGameListeners(canvas) {
  if(gameListenersAttached)return;
  gameListenersAttached=true;
@@ -1827,6 +1848,18 @@ function attachGameListeners(canvas) {
   if(["w","a","s","d","ArrowUp","ArrowDown","ArrowLeft","ArrowRight"].includes(key)) {
    event.preventDefault();
    gameKeys.add(key);
+  } else if(["i","j","k","l"].includes(key)) {
+   event.preventDefault();
+   cameraKeys.add(key);
+  } else if(key==="+"||key==="Add") {
+   event.preventDefault();
+   if(!event.repeat)zoomGameCamera(-1);
+  } else if(key==="-"||key==="Subtract") {
+   event.preventDefault();
+   if(!event.repeat)zoomGameCamera(1);
+  } else if(key==="r"&&!event.repeat) {
+   event.preventDefault();
+   resetCamera();
   } else if(key==="e"&&!event.repeat) {
    event.preventDefault();
    interactNearby();
@@ -1835,24 +1868,37 @@ function attachGameListeners(canvas) {
  window.addEventListener("keyup",event=>{
   const key=event.key.length===1?event.key.toLowerCase():event.key;
   gameKeys.delete(key);
+  cameraKeys.delete(key);
  });
- window.addEventListener("blur",()=>gameKeys.clear());
+ window.addEventListener("blur",releaseGameInputs);
+ document.addEventListener("visibilitychange",()=>{
+  if(document.hidden)releaseGameInputs();
+ });
 
  document.querySelectorAll("#gamePad [data-move]").forEach(button=>{
   const key=button.dataset.move;
   const release=event=>{
    event.preventDefault();
-   gameKeys.delete(key);
+   padKeys.delete(key);
   };
   button.addEventListener("pointerdown",event=>{
    event.preventDefault();
    if(!gameActive)return;
-   gameKeys.add(key);
+   padKeys.add(key);
    button.setPointerCapture?.(event.pointerId);
   });
   button.addEventListener("pointerup",release);
   button.addEventListener("pointercancel",release);
   button.addEventListener("lostpointercapture",release);
+  button.addEventListener("click",event=>{
+   if(event.detail!==0||!gameActive)return;
+   padPulseKeys.add(key);
+   clearTimeout(padPulseTimers.get(key));
+   padPulseTimers.set(key,window.setTimeout(()=>{
+    padPulseKeys.delete(key);
+    padPulseTimers.delete(key);
+   },180));
+  });
  });
 
  canvas.addEventListener("contextmenu",event=>event.preventDefault());
@@ -1883,22 +1929,34 @@ function attachGameListeners(canvas) {
 function updateGame() {
  if(!playerCollider||!gameCamera)return;
  const delta=Math.min(babylonEngine.getDeltaTime()/1000,.05);
+ let cameraTurn=0;
+ if(cameraKeys.has("j"))cameraTurn-=1;
+ if(cameraKeys.has("l"))cameraTurn+=1;
+ if(cameraTurn) {
+  gameCamera.rotationOffset=((gameCamera.rotationOffset+cameraTurn*100*delta)%360+360)%360;
+ }
+ let cameraHeight=0;
+ if(cameraKeys.has("i"))cameraHeight+=1;
+ if(cameraKeys.has("k"))cameraHeight-=1;
+ if(cameraHeight) {
+  gameCamera.heightOffset=Math.max(1.6,Math.min(6.5,gameCamera.heightOffset+cameraHeight*2.4*delta));
+ }
  let forward=playerCollider.position.subtract(gameCamera.position);
  forward.y=0;
  if(forward.lengthSquared()<.001)forward.set(0,0,1);
  forward.normalize();
  const right=BABYLON.Vector3.Cross(BABYLON.Axis.Y,forward).normalize();
  const direction=BABYLON.Vector3.Zero();
- if(gameKeys.has("w")||gameKeys.has("ArrowUp"))direction.addInPlace(forward);
- if(gameKeys.has("s")||gameKeys.has("ArrowDown"))direction.subtractInPlace(forward);
- if(gameKeys.has("d")||gameKeys.has("ArrowRight"))direction.addInPlace(right);
- if(gameKeys.has("a")||gameKeys.has("ArrowLeft"))direction.subtractInPlace(right);
+ const pressed=key=>gameKeys.has(key)||padKeys.has(key)||padPulseKeys.has(key);
+ if(pressed("w")||pressed("ArrowUp"))direction.addInPlace(forward);
+ if(pressed("s")||pressed("ArrowDown"))direction.subtractInPlace(forward);
+ if(pressed("d")||pressed("ArrowRight"))direction.addInPlace(right);
+ if(pressed("a")||pressed("ArrowLeft"))direction.subtractInPlace(right);
  if(direction.lengthSquared()>.001) {
   direction.normalize();
   const distance=4.2*delta;
   playerCollider.moveWithCollisions(direction.scale(distance));
   const facing=Math.atan2(direction.x,direction.z);
-  playerCollider.rotation.y=facing;
   playerVisuals.rotation.y=facing;
  }
  playerVisuals.position.set(playerCollider.position.x,0,playerCollider.position.z);
@@ -1965,18 +2023,19 @@ function interactNearby() {
 window.interactNearby=interactNearby;
 
 function setGameActive(active) {
+ const wasActive=gameActive;
  gameActive=active;
- gameKeys.clear();
- cameraPointer=null;
+ releaseGameInputs();
  document.body.classList.toggle("game-active",active);
  const controls=document.getElementById("gameControls");
+ if(controls)controls.setAttribute("aria-hidden",String(!active));
  if(active) {
   if(!gameCamera||!playerCollider)return;
   babylonScene.activeCamera=gameCamera;
   gameCamera.lockedTarget=playerCollider;
-  gameCamera.rotationOffset=180;
   gameCamera.radius=8;
-  const yaw=playerCollider.rotation.y;
+  const yaw=playerVisuals.rotation.y;
+  gameCamera.rotationOffset=180+yaw*180/Math.PI;
   gameCamera.position.set(
    playerCollider.position.x-Math.sin(yaw)*gameCamera.radius,
    playerCollider.position.y+gameCamera.heightOffset,
@@ -1984,13 +2043,28 @@ function setGameActive(active) {
   );
   resizeBabylon();
   updateInteractionPrompt();
+  document.getElementById("gameExit")?.focus({preventScroll:true});
  } else if(babylonScene&&babylonCamera) {
   babylonScene.activeCamera=babylonCamera;
  }
- if(controls)controls.setAttribute("aria-hidden",String(!active));
+ if(!active&&wasActive) {
+  requestAnimationFrame(()=>{
+   const target=gameReturnFocus;
+   gameReturnFocus=null;
+   if(target?.isConnected&&target.getClientRects().length) {
+    target.focus({preventScroll:true});
+   } else {
+    document.getElementById("dashBtn")?.focus({preventScroll:true});
+   }
+  });
+ }
 }
 
 window.startGame=function() {
+ if(!gameActive) {
+  const focused=document.activeElement;
+  gameReturnFocus=focused instanceof HTMLElement&&focused!==document.body?focused:null;
+ }
  window.showPage("simulation");
  requestAnimationFrame(()=>{
   initBabylon();
@@ -2013,9 +2087,17 @@ window.zoomGameCamera=function(amount) {
 
 window.resetCamera=function() {
  if(gameActive&&gameCamera) {
-  gameCamera.rotationOffset=180;
+  const yaw=playerVisuals.rotation.y;
+  gameCamera.rotationOffset=180+yaw*180/Math.PI;
   gameCamera.heightOffset=3.1;
   gameCamera.radius=8;
+  if(playerCollider) {
+   gameCamera.position.set(
+    playerCollider.position.x-Math.sin(yaw)*gameCamera.radius,
+    playerCollider.position.y+gameCamera.heightOffset,
+    playerCollider.position.z-Math.cos(yaw)*gameCamera.radius
+   );
+  }
   return;
  }
  if(babylonCamera) {
