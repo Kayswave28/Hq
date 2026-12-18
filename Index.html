@@ -1,91 +1,11 @@
 
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>AI E-Commerce HQ</title>
-
-<style>
-* { box-sizing: border-box; }
-body {
-  margin: 0;
-  overflow: hidden;
-  background: #101722;
-  color: white;
-  font-family: Arial, sans-serif;
-}
-#scene { width: 100vw; height: 100vh; display: block; }
-#topbar {
-  position: fixed;
-  z-index: 5;
-  top: 16px;
-  left: 18px;
-  right: 18px;
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  pointer-events: none;
-}
-.brand {
-  background: rgba(12,20,32,.88);
-  border: 1px solid #34465c;
-  border-radius: 12px;
-  padding: 12px 16px;
-  pointer-events: auto;
-}
-.brand strong { letter-spacing: 2px; }
-.brand small { display: block; color: #9eafc3; margin-top: 5px; }
-#status {
-  background: rgba(12,20,32,.88);
-  border: 1px solid #34465c;
-  padding: 12px 15px;
-  border-radius: 12px;
-  color: #9fe4c1;
-  font-size: 12px;
-}
-#panel {
-  position: fixed;
-  z-index: 5;
-  right: 18px;
-  bottom: 18px;
-  width: 245px;
-  padding: 16px;
-  background: rgba(12,20,32,.94);
-  border: 1px solid #34465c;
-  border-radius: 14px;
-}
-#panel h3 { margin: 0 0 10px; font-size: 15px; }
-#employeeName { color: #8fd8ff; font-size: 14px; }
-#employeeInfo { color: #aab8c9; font-size: 12px; line-height: 1.5; }
-#controls {
-  position: fixed;
-  z-index: 5;
-  left: 18px;
-  bottom: 18px;
-  color: #b9c7d8;
-  background: rgba(12,20,32,.86);
-  border: 1px solid #34465c;
-  border-radius: 12px;
-  padding: 12px;
-  font-size: 11px;
-}
-button {
-  border: 0;
-  background: #2678a9;
-  color: white;
-  padding: 9px 12px;
-  border-radius: 8px;
-  margin-top: 10px;
-  cursor: pointer;
-}
-@media(max-width:600px) {
-  #panel { width: 190px; right: 10px; bottom: 10px; }
-  #controls { left: 10px; bottom: 10px; max-width: 145px; }
-  .brand { padding: 9px; }
-  #status { padding: 9px; }
-}
-</style>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AI E-Commerce HQ | CEO Command Center</title>
 
 <script type="importmap">
 {
@@ -95,341 +15,923 @@ button {
   }
 }
 </script>
+
+<style>
+:root {
+  --bg:#101722;
+  --panel:#192638;
+  --panel2:#213249;
+  --line:#344b65;
+  --text:#edf4fb;
+  --muted:#9eafc3;
+  --blue:#318bc1;
+  --green:#42b883;
+  --yellow:#e6b84f;
+  --red:#d96c76;
+}
+* {box-sizing:border-box}
+body {
+  margin:0;
+  background:var(--bg);
+  color:var(--text);
+  font-family:Arial,sans-serif;
+}
+button,input,textarea,select {font:inherit}
+button {
+  cursor:pointer;
+  border:1px solid var(--line);
+  border-radius:8px;
+  padding:9px 13px;
+  background:#263d57;
+  color:white;
+}
+button:hover {filter:brightness(1.15)}
+button.primary {background:#267caf;border-color:#398fbe}
+button.good {background:#246b53}
+button.warning {background:#826323}
+button.danger {background:#803e49}
+input,textarea,select {
+  width:100%;
+  background:#101c2b;
+  color:white;
+  border:1px solid var(--line);
+  border-radius:8px;
+  padding:10px;
+  margin:5px 0 12px;
+}
+textarea {min-height:110px;resize:vertical}
+label {font-size:12px;color:#b9c9d9}
+header {
+  min-height:65px;
+  background:#111e2d;
+  border-bottom:1px solid var(--line);
+  padding:12px 20px;
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:12px;
+  flex-wrap:wrap;
+}
+.brand {font-weight:bold;letter-spacing:2px}
+.brand span {color:#69bce8}
+nav {display:flex;gap:7px;flex-wrap:wrap}
+nav button.active {background:#267caf;border-color:#60bce9}
+main {max-width:1500px;margin:auto;padding:22px}
+.hero {
+  padding:26px;
+  border-radius:16px;
+  background:linear-gradient(120deg,#203d59,#172638 70%);
+  border:1px solid #38536d;
+  margin-bottom:18px;
+}
+.eyebrow {font-size:10px;letter-spacing:2px;color:#7ec8ef}
+h1 {font-size:30px;margin:9px 0}
+h2 {font-size:19px;margin:0 0 10px}
+h3 {font-size:15px}
+p,.muted {color:var(--muted);line-height:1.55}
+.panel {
+  background:var(--panel);
+  border:1px solid var(--line);
+  border-radius:13px;
+  padding:18px;
+  margin-bottom:17px;
+}
+.stats {
+  display:grid;
+  grid-template-columns:repeat(4,minmax(0,1fr));
+  gap:12px;
+  margin-bottom:18px;
+}
+.stat {
+  background:var(--panel);
+  border:1px solid var(--line);
+  padding:15px;
+  border-radius:12px;
+}
+.stat small {display:block;color:var(--muted)}
+.stat strong {display:block;font-size:25px;margin-top:8px}
+.grid {
+  display:grid;
+  grid-template-columns:repeat(auto-fit,minmax(230px,1fr));
+  gap:12px;
+}
+.dept {
+  background:var(--panel2);
+  border:1px solid var(--line);
+  padding:15px;
+  border-radius:11px;
+}
+.dept .emoji {font-size:25px}
+.dept h3 {margin:9px 0 5px}
+.dept p {font-size:12px;min-height:48px}
+.pill {
+  display:inline-block;
+  font-size:10px;
+  padding:4px 8px;
+  border-radius:20px;
+  background:#31445a;
+  color:#d9e8f6;
+}
+.green {background:#1c563f;color:#a9f0cb}
+.yellow {background:#70571c;color:#ffe4a0}
+.red {background:#702f3b;color:#ffc1c8}
+.row {display:flex;gap:9px;flex-wrap:wrap;align-items:center}
+.row>* {flex:1}
+.hidden {display:none!important}
+.tabs {display:flex;gap:7px;flex-wrap:wrap;margin:12px 0}
+.memoryitem,.taskitem,.reportitem {
+  background:#111e2d;
+  border:1px solid var(--line);
+  border-radius:9px;
+  padding:13px;
+  margin:9px 0;
+  overflow-wrap:anywhere;
+}
+.small {font-size:11px;color:var(--muted)}
+.actions {display:flex;gap:7px;flex-wrap:wrap;margin-top:10px}
+.notice {
+  padding:12px;
+  background:#26394b;
+  border-left:3px solid #63b8e7;
+  border-radius:7px;
+  font-size:12px;
+  line-height:1.5;
+  color:#d4e4f2;
+}
+#simulationView {padding:0}
+#scene {
+  width:100%;
+  height:72vh;
+  min-height:480px;
+  overflow:hidden;
+  border-radius:12px;
+  background:#101722;
+  position:relative;
+}
+#scene canvas {display:block}
+.sim-controls {
+  display:flex;
+  gap:8px;
+  flex-wrap:wrap;
+  padding:12px 0;
+}
+#employeePanel {
+  background:#111e2d;
+  border:1px solid var(--line);
+  padding:14px;
+  border-radius:10px;
+  margin-top:12px;
+}
+.footer {
+  text-align:center;
+  color:#73869b;
+  font-size:11px;
+  padding:25px;
+}
+@media(max-width:700px) {
+  main {padding:12px}
+  .stats {grid-template-columns:repeat(2,minmax(0,1fr))}
+  header {padding:12px}
+  h1 {font-size:24px}
+  #scene {height:65vh;min-height:430px}
+}
+</style>
 </head>
 
 <body>
-<div id="topbar">
-  <div class="brand">
-    <strong>AI E-COMMERCE HQ</strong>
-    <small>Corporate Headquarters · 3D Environment</small>
+
+<header>
+  <div class="brand">✦ AI E-COMMERCE <span>HEADQUARTERS</span></div>
+  <nav>
+    <button id="dashBtn" class="active" onclick="showPage('dashboard')">CEO Dashboard</button>
+    <button id="officeBtn" onclick="showPage('simulation')">3D Office</button>
+    <button onclick="showPage('departments')">AI Departments</button>
+    <button onclick="showPage('tasks')">Tasks</button>
+    <button onclick="showPage('reviews')">Review Center</button>
+    <button onclick="showPage('memory')">Business Memory</button>
+  </nav>
+</header>
+
+<main>
+
+<!-- CEO DASHBOARD -->
+<section id="dashboardPage">
+  <div class="hero">
+    <div class="eyebrow">CEO COMMAND CENTER / HEADQUARTERS</div>
+    <h1>Welcome to Your AI E-Commerce HQ</h1>
+    <p>Manage your AI departments, assign work, review reports, monitor progress and oversee your virtual headquarters.</p>
+    <div class="row">
+      <button class="primary" onclick="showPage('departments')">Manage AI departments</button>
+      <button onclick="showPage('simulation')">Enter 3D headquarters</button>
+      <button onclick="exportBackup()">Export HQ backup</button>
+    </div>
   </div>
-  <div id="status">● HQ ONLINE</div>
-</div>
 
-<div id="panel">
-  <h3>HEADQUARTERS DIRECTORY</h3>
-  <div id="employeeName">Select an AI employee</div>
-  <p id="employeeInfo">Tap an employee in the office to view their department and assignment.</p>
-  <button id="resetView">Reset camera</button>
-</div>
+  <div class="stats">
+    <div class="stat"><small>AI Departments</small><strong>10 / 10</strong></div>
+    <div class="stat"><small>Open Tasks</small><strong id="openCount">0</strong></div>
+    <div class="stat"><small>Reports Awaiting Review</small><strong id="reportCount">0</strong></div>
+    <div class="stat"><small>CEO Decisions</small><strong id="approvalCount">0</strong></div>
+  </div>
 
-<div id="controls">
-  <b>OFFICE CONTROLS</b><br><br>
-  Drag to rotate<br>
-  Pinch or scroll to zoom<br>
-  Tap an employee to select
-</div>
+  <section class="panel">
+    <h2>Headquarters Overview</h2>
+    <p class="muted">Your central command center for the entire e-commerce operation.</p>
+    <div class="grid">
+      <div class="dept">
+        <div class="emoji">🤖</div>
+        <h3>AI Workforce</h3>
+        <p>Ten specialized AI departments organized by responsibility.</p>
+        <button onclick="showPage('departments')">Open workforce</button>
+      </div>
+      <div class="dept">
+        <div class="emoji">📋</div>
+        <h3>Task Management</h3>
+        <p>Assign projects and monitor their status and approval level.</p>
+        <button onclick="showPage('tasks')">Open tasks</button>
+      </div>
+      <div class="dept">
+        <div class="emoji">🧭</div>
+        <h3>Executive Manager</h3>
+        <p>Review reports, coordinate departments and flag CEO decisions.</p>
+        <button onclick="showPage('reviews')">Open review center</button>
+      </div>
+      <div class="dept">
+        <div class="emoji">🧠</div>
+        <h3>Shared Business Memory</h3>
+        <p>Store approved facts, decisions, rules and business knowledge.</p>
+        <button onclick="showPage('memory')">Open memory</button>
+      </div>
+    </div>
+  </section>
 
-<div id="scene"></div>
+  <section class="panel">
+    <h2>Recent Headquarters Activity</h2>
+    <div id="dashboardActivity"></div>
+  </section>
+
+  <section class="panel">
+    <h2>Approval Rules</h2>
+    <div class="grid">
+      <div class="dept"><span class="pill green">GREEN</span><h3>Internal Work</h3><p>Research, analysis, planning, drafting and internal organization.</p></div>
+      <div class="dept"><span class="pill yellow">YELLOW</span><h3>CEO Decision</h3><p>Strategic decisions, final selections and major business choices.</p></div>
+      <div class="dept"><span class="pill red">RED</span><h3>Explicit Approval</h3><p>Purchases, publishing, supplier contact, financial commitments and external actions.</p></div>
+    </div>
+  </section>
+</section>
+
+<!-- DEPARTMENTS -->
+<section id="departmentsPage" class="hidden">
+  <div class="hero">
+    <div class="eyebrow">AI WORKFORCE MANAGEMENT</div>
+    <h1>AI Department Headquarters</h1>
+    <p>Each department has a specialized role, responsibilities and a reusable task instruction.</p>
+  </div>
+  <div id="departmentGrid" class="grid"></div>
+  <section class="panel">
+    <h2>Selected Department</h2>
+    <div id="departmentDetail">Select a department to view its instructions.</div>
+  </section>
+</section>
+
+<!-- TASKS -->
+<section id="tasksPage" class="hidden">
+  <div class="hero">
+    <div class="eyebrow">WORKFLOW MANAGEMENT</div>
+    <h1>Headquarters Task Center</h1>
+    <p>Create assignments, select a department, define approval levels and prepare task briefs.</p>
+  </div>
+  <section class="panel">
+    <h2>Create New Task</h2>
+    <label>Task title</label>
+    <input id="newTaskTitle" placeholder="Example: Research a new product niche">
+    <label>Assign department</label>
+    <select id="newTaskDept"></select>
+    <label>Approval level</label>
+    <select id="newTaskGate">
+      <option>GREEN</option><option>YELLOW</option><option>RED</option>
+    </select>
+    <label>Task instructions</label>
+    <textarea id="newTaskDesc" placeholder="Describe the work, expected deliverables and requirements."></textarea>
+    <button class="primary" onclick="addTask()">＋ Create task</button>
+  </section>
+  <section class="panel">
+    <h2>All Tasks</h2>
+    <div id="taskList"></div>
+  </section>
+  <section class="panel">
+    <h2>Task Brief Generator</h2>
+    <p class="muted">Prepare a structured prompt to copy into ChatGPT for manual execution.</p>
+    <div id="taskBrief" class="memoryitem">Select Prepare Brief on a task.</div>
+    <button onclick="copyBrief()">Copy task brief</button>
+  </section>
+</section>
+
+<!-- REVIEW CENTER -->
+<section id="reviewsPage" class="hidden">
+  <div class="hero">
+    <div class="eyebrow">EXECUTIVE MANAGEMENT</div>
+    <h1>Executive Manager Review Center</h1>
+    <p>Review department reports, request revisions, accept work into shared memory and manage CEO decisions.</p>
+  </div>
+  <section class="panel">
+    <h2>Submit Department Report</h2>
+    <label>Department</label>
+    <select id="reportDept"></select>
+    <label>Related task</label>
+    <input id="reportTask" placeholder="Task title">
+    <label>Report title</label>
+    <input id="reportTitle" placeholder="Report title">
+    <label>Executive summary and findings</label>
+    <textarea id="reportBody" placeholder="Executive summary:
+Findings and deliverables:
+Evidence and sources:
+Assumptions and limitations:
+Risks:
+Recommendation:
+Next step:"></textarea>
+    <label>Does this report require a CEO decision?</label>
+    <select id="reportGate"><option>GREEN</option><option>YELLOW</option><option>RED</option></select>
+    <button class="primary" onclick="submitReport()">Submit for executive review</button>
+  </section>
+  <section class="panel">
+    <h2>Report Inbox</h2>
+    <div id="reportInbox"></div>
+  </section>
+  <section class="panel">
+    <h2>CEO Approval Queue</h2>
+    <div id="approvalQueue"></div>
+  </section>
+  <section class="panel">
+    <h2>Accepted Reports</h2>
+    <div id="acceptedReports"></div>
+  </section>
+</section>
+
+<!-- SHARED MEMORY -->
+<section id="memoryPage" class="hidden">
+  <div class="hero">
+    <div class="eyebrow">CENTRAL BUSINESS KNOWLEDGE</div>
+    <h1>Shared Business Memory</h1>
+    <p>Accepted facts, decisions, operating rules, assumptions and lessons available to all departments.</p>
+  </div>
+  <section class="panel">
+    <h2>Add Memory Record</h2>
+    <label>Memory type</label>
+    <select id="memoryType">
+      <option>Verified fact</option>
+      <option>Business decision</option>
+      <option>Operating rule</option>
+      <option>Assumption</option>
+      <option>Lesson / risk</option>
+    </select>
+    <label>Record title</label>
+    <input id="memoryTitle" placeholder="Short searchable title">
+    <label>Memory content</label>
+    <textarea id="memoryBody" placeholder="What should all departments know? Include source/date or identify assumptions."></textarea>
+    <button class="primary" onclick="addMemory()">Save memory record</button>
+    <button onclick="exportMemory()">Export memory</button>
+  </section>
+  <section class="panel">
+    <h2>Saved Business Knowledge</h2>
+    <div id="memoryList"></div>
+  </section>
+</section>
+
+<!-- 3D SIMULATION -->
+<section id="simulationPage" class="hidden">
+  <div class="hero">
+    <div class="eyebrow">VIRTUAL WORKPLACE / FLOOR 01</div>
+    <h1>AI E-Commerce Headquarters</h1>
+    <p>Explore your 3D office, select AI employees and inspect their department assignments.</p>
+  </div>
+  <div class="panel">
+    <div class="sim-controls">
+      <button onclick="resetCamera()">Reset camera</button>
+      <button onclick="toggleLabels()">Toggle room labels</button>
+      <button onclick="showPage('departments')">Open department directory</button>
+    </div>
+    <div id="scene"></div>
+    <div id="employeePanel">
+      <strong id="employeeName">Select an AI employee</strong>
+      <p id="employeeInfo" class="muted">Tap an employee in the 3D office to see their role and department.</p>
+    </div>
+    <div class="notice">Simulation mode: employee movement and activity are visual representations of saved HQ records. This page does not independently execute AI tasks.</div>
+  </div>
+</section>
+
+<div class="footer">AI E-Commerce HQ · CEO Command Center · Local workflow prototype</div>
+</main>
 
 <script type="module">
 import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 
-const container = document.getElementById("scene");
+/* DEPARTMENT DEFINITIONS */
+const departments = [
+ ["🔎","Research & Market Intelligence","Research Bot","Research market demand, competitors, search trends, niche opportunities and evidence quality."],
+ ["📦","Product & Supplier Intelligence","Supplier Scout","Evaluate product concepts, suppliers, product costs, shipping, quality, margins and fulfillment risks."],
+ ["🎨","Brand & Creative Design","Design Bot","Develop brand identity, names, logos, visual direction, packaging concepts and creative assets."],
+ ["🛍️","Store Development & Operations","Store Bot","Plan store structure, product listings, product pages, customer journey, policies and operating procedures."],
+ ["📣","Marketing & Growth","Growth Bot","Develop organic marketing strategies, channel plans, campaigns, conversion experiments and growth reports."],
+ ["🎬","Faceless Content Production","Content Bot","Create video concepts, scripts, captions, content calendars, production plans and creative batches."],
+ ["💬","Customer Support","Support Bot","Prepare customer service responses, FAQs, support workflows, return-policy drafts and customer-care standards."],
+ ["💰","Finance & Analytics","Finance Bot","Track budgets, startup costs, pricing, product margins, operating expenses, financial assumptions and performance metrics."],
+ ["🛡️","Compliance & Quality","Quality Bot","Review product claims, platform policies, privacy, consumer protection, quality risks and operational compliance."],
+ ["🧭","Executive Manager","Manager Bot","Coordinate departments, review reports, identify conflicts, track priorities, maintain business memory and escalate CEO decisions."]
+];
 
-const scene = new THREE.Scene();
-scene.background = new THREE.Color(0x101722);
-scene.fog = new THREE.Fog(0x101722, 35, 75);
+/* LOCAL DATA */
+const starterTasks = [
+ {title:"Compare candidate e-commerce niches",dept:0,gate:"GREEN",status:"Queued",desc:"Compare personalized pet lover gifts, book lovers and cozy reading, creative hobby and craft lifestyle, and home café and garden lifestyle using a transparent evidence rubric."},
+ {title:"Build niche scoring and evidence rubric",dept:0,gate:"GREEN",status:"Queued",desc:"Create weighted criteria. Separate opportunity score from evidence confidence and coverage."},
+ {title:"Draft AI department operating rules",dept:9,gate:"GREEN",status:"Queued",desc:"Define role boundaries, reporting format, approval gates and escalation rules for all ten department bots."},
+ {title:"Review supplier options",dept:1,gate:"GREEN",status:"Queued",desc:"Compare supplier options, fees, delivery, product quality signals and unresolved risks."},
+ {title:"Select final business niche",dept:9,gate:"YELLOW",status:"Queued",desc:"Review evidence and prepare a final recommendation for the CEO. Do not finalize without CEO approval."},
+ {title:"Prepare first product listing",dept:3,gate:"RED",status:"Queued",desc:"Draft a product listing for CEO review. Do not publish without explicit authorization."},
+ {title:"Create launch content batch",dept:5,gate:"GREEN",status:"Queued",desc:"Prepare a first batch of faceless launch content for review."}
+];
 
-const camera = new THREE.PerspectiveCamera(
-  42, window.innerWidth / window.innerHeight, 0.1, 150
-);
-camera.position.set(19, 19, 24);
+let state = {
+ tasks:starterTasks.map((t,i)=>({...t,id:"task-"+i})),
+ reports:[],
+ memory:[],
+ activity:[],
+ selectedDept:0
+};
+let currentBrief = "";
+let threeReady = false;
+let renderer,scene,camera,controls;
+let employees = [];
+let labelsVisible = true;
 
-const renderer = new THREE.WebGLRenderer({ antialias: true });
-renderer.setSize(window.innerWidth, window.innerHeight);
-renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-renderer.shadowMap.enabled = true;
-renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-renderer.outputColorSpace = THREE.SRGBColorSpace;
-renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 1.15;
-container.appendChild(renderer.domElement);
+function save() {
+ try {localStorage.setItem("AI_ECOM_HQ_MAIN_V1",JSON.stringify(state))}
+ catch(e) {console.warn("Local save unavailable",e)}
+}
+function load() {
+ try {
+  const saved=localStorage.getItem("AI_ECOM_HQ_MAIN_V1");
+  if(saved) {
+   const parsed=JSON.parse(saved);
+   state={...state,...parsed};
+  }
+ } catch(e) {console.warn(e)}
+}
+function log(message) {
+ state.activity.unshift({message,date:new Date().toLocaleString()});
+ state.activity=state.activity.slice(0,40);
+ save();
+ renderAll();
+}
+function escapeHTML(value) {
+ return String(value??"").replace(/[&<>"']/g,c=>({
+  "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
+ }[c]));
+}
 
-const controls = new OrbitControls(camera, renderer.domElement);
-controls.enableDamping = true;
-controls.target.set(0, 0, 0);
-controls.maxPolarAngle = Math.PI / 2.05;
-controls.minDistance = 9;
-controls.maxDistance = 42;
-
-scene.add(new THREE.HemisphereLight(0xc8e3ff, 0x46505b, 2));
-
-const sunlight = new THREE.DirectionalLight(0xffe4c2, 3);
-sunlight.position.set(-12, 20, 12);
-sunlight.castShadow = true;
-sunlight.shadow.mapSize.set(2048, 2048);
-scene.add(sunlight);
-
-const materials = {
-  floor: new THREE.MeshStandardMaterial({color:0x687887, roughness:.8}),
-  wall: new THREE.MeshStandardMaterial({color:0xd8e0e8, roughness:.8}),
-  dark: new THREE.MeshStandardMaterial({color:0x172638, roughness:.7}),
-  glass: new THREE.MeshPhysicalMaterial({
-    color:0x83c8e8, transparent:true, opacity:.24, roughness:.15
-  }),
-  wood: new THREE.MeshStandardMaterial({color:0x916d4e, roughness:.65}),
-  desk: new THREE.MeshStandardMaterial({color:0x293c50, roughness:.5}),
-  metal: new THREE.MeshStandardMaterial({color:0x8d9aa7, metalness:.65, roughness:.3}),
-  screen: new THREE.MeshStandardMaterial({
-    color:0x10283d, emissive:0x164e70, emissiveIntensity:1
-  }),
-  green: new THREE.MeshStandardMaterial({color:0x347d65}),
-  blue: new THREE.MeshStandardMaterial({color:0x338bb7}),
-  gold: new THREE.MeshStandardMaterial({color:0xc69b55})
+/* NAVIGATION */
+window.showPage = function(page) {
+ const pages=["dashboard","departments","tasks","reviews","memory","simulation"];
+ pages.forEach(p=>{
+  document.getElementById(p+"Page").classList.toggle("hidden",p!==page);
+ });
+ document.querySelectorAll("nav button").forEach(b=>b.classList.remove("active"));
+ const buttonMap={dashboard:"dashBtn",simulation:"officeBtn"};
+ const button=document.getElementById(buttonMap[page]||"");
+ if(button) button.classList.add("active");
+ if(page==="simulation") setTimeout(initThree,80);
 };
 
-function box(name, x,y,z, sx,sy,sz, material, parent=scene) {
-  const mesh = new THREE.Mesh(
-    new THREE.BoxGeometry(sx,sy,sz), material
-  );
-  mesh.name = name;
-  mesh.position.set(x,y,z);
-  mesh.castShadow = true;
-  mesh.receiveShadow = true;
-  parent.add(mesh);
-  return mesh;
+/* DEPARTMENT DIRECTORY */
+function renderDepartments() {
+ const grid=document.getElementById("departmentGrid");
+ grid.innerHTML=departments.map((d,i)=>`
+  <div class="dept">
+   <div class="emoji">${d[0]}</div>
+   <h3>${escapeHTML(d[1])}</h3>
+   <div class="pill">${escapeHTML(d[2])}</div>
+   <p>${escapeHTML(d[3])}</p>
+   <button onclick="selectDepartment(${i})">Open department</button>
+  </div>
+ `).join("");
+ document.getElementById("newTaskDept").innerHTML=departments.map((d,i)=>`<option value="${i}">${escapeHTML(d[1])}</option>`).join("");
+ document.getElementById("reportDept").innerHTML=departments.map((d,i)=>`<option value="${i}">${escapeHTML(d[1])}</option>`).join("");
 }
+window.selectDepartment=function(i) {
+ state.selectedDept=i;
+ const d=departments[i];
+ const tasks=state.tasks.filter(t=>t.dept===i);
+ document.getElementById("departmentDetail").innerHTML=`
+  <h3>${d[0]} ${escapeHTML(d[1])}</h3>
+  <div class="pill">${escapeHTML(d[2])}</div>
+  <p>${escapeHTML(d[3])}</p>
+  <h3>Department task instruction</h3>
+  <div class="memoryitem">${escapeHTML(d[2])}, you are responsible for ${escapeHTML(d[1])}. ${escapeHTML(d[3])} Work only within your assigned role. Distinguish verified facts from assumptions. Cite sources when research is required. Report limitations and risks. Do not perform external actions, make purchases, publish content or contact suppliers. Escalate decisions requiring CEO approval.</div>
+  <button class="primary" onclick="showPage('tasks');document.getElementById('newTaskDept').value='${i}'">＋ Assign task</button>
+  <h3>Department tasks (${tasks.length})</h3>
+  ${tasks.map(t=>`<div class="taskitem"><b>${escapeHTML(t.title)}</b><p class="small">${escapeHTML(t.status)} · ${escapeHTML(t.gate)}</p></div>`).join("")||"<p>No tasks assigned yet.</p>"}
+ `;
+};
 
-function label(text,x,z,color="#ffffff",size=0.65) {
-  const canvas = document.createElement("canvas");
-  canvas.width = 512;
-  canvas.height = 128;
-  const ctx = canvas.getContext("2d");
-  ctx.fillStyle = color;
-  ctx.font = "bold 48px Arial";
-  ctx.textAlign = "center";
-  ctx.fillText(text,256,78);
-  const texture = new THREE.CanvasTexture(canvas);
-  const material = new THREE.MeshBasicMaterial({
-    map:texture, transparent:true, side:THREE.DoubleSide
+/* TASK MANAGEMENT */
+window.addTask=function() {
+ const title=document.getElementById("newTaskTitle").value.trim();
+ const dept=Number(document.getElementById("newTaskDept").value);
+ const gate=document.getElementById("newTaskGate").value;
+ const desc=document.getElementById("newTaskDesc").value.trim();
+ if(!title||!desc) {alert("Please enter a task title and instructions.");return}
+ state.tasks.push({id:"task-"+Date.now(),title,dept,gate,desc,status:"Queued"});
+ document.getElementById("newTaskTitle").value="";
+ document.getElementById("newTaskDesc").value="";
+ log("New task created: "+title);
+};
+window.updateTask=function(id,field,value) {
+ const t=state.tasks.find(x=>x.id===id);
+ if(!t)return;
+ t[field]=value;
+ log("Task updated: "+t.title+" · "+field+" changed.");
+};
+window.prepareBrief=function(id) {
+ const t=state.tasks.find(x=>x.id===id);
+ if(!t)return;
+ const d=departments[t.dept];
+ currentBrief=`AI E-COMMERCE HQ — DEPARTMENT TASK BRIEF
+
+Department: ${d[1]}
+Bot: ${d[2]}
+Task: ${t.title}
+Approval level: ${t.gate}
+
+ROLE:
+${d[3]}
+
+TASK INSTRUCTIONS:
+${t.desc}
+
+OPERATING RULES:
+- Stay within your assigned department.
+- Separate verified facts, assumptions and recommendations.
+- Include sources for research claims.
+- Identify missing information and risks.
+- Do not contact suppliers, publish content, spend money or take external action.
+- YELLOW decisions must be escalated to the CEO.
+- RED actions require explicit CEO approval.
+
+REPORT FORMAT:
+1. Executive summary
+2. Findings and deliverables
+3. Evidence and sources
+4. Assumptions and limitations
+5. Risks
+6. Recommendation
+7. Next step
+8. CEO approval required?`;
+ document.getElementById("taskBrief").textContent=currentBrief;
+ document.getElementById("taskBrief").scrollIntoView({behavior:"smooth",block:"center"});
+};
+window.copyBrief=function() {
+ if(!currentBrief){alert("Prepare a task brief first.");return}
+ navigator.clipboard?.writeText(currentBrief).then(()=>alert("Task brief copied. Paste it into ChatGPT.")).catch(()=>alert("Select and copy the task brief manually."));
+};
+function renderTasks() {
+ document.getElementById("taskList").innerHTML=state.tasks.map(t=>`
+  <div class="taskitem">
+   <b>${escapeHTML(t.title)}</b>
+   <p class="small">${escapeHTML(departments[t.dept]?.[1]||"Department")} · ${escapeHTML(t.gate)}</p>
+   <p>${escapeHTML(t.desc)}</p>
+   <div class="row">
+    <select onchange="updateTask('${t.id}','status',this.value)">
+     ${["Queued","Working","Blocked","Done"].map(s=>`<option ${t.status===s?"selected":""}>${s}</option>`).join("")}
+    </select>
+    <select onchange="updateTask('${t.id}','gate',this.value)">
+     ${["GREEN","YELLOW","RED"].map(s=>`<option ${t.gate===s?"selected":""}>${s}</option>`).join("")}
+    </select>
+   </div>
+   <div class="actions">
+    <button class="primary" onclick="prepareBrief('${t.id}')">Prepare ChatGPT brief</button>
+    <button onclick="deleteTask('${t.id}')">Delete task</button>
+   </div>
+  </div>
+ `).join("")||"<p>No tasks available.</p>";
+}
+window.deleteTask=function(id) {
+ if(!confirm("Delete this task?"))return;
+ state.tasks=state.tasks.filter(t=>t.id!==id);
+ log("Task deleted.");
+};
+
+/* REPORTS AND EXECUTIVE REVIEW */
+window.submitReport=function() {
+ const dept=Number(document.getElementById("reportDept").value);
+ const title=document.getElementById("reportTitle").value.trim();
+ const body=document.getElementById("reportBody").value.trim();
+ if(!title||!body){alert("Enter a report title and report content.");return}
+ state.reports.push({
+  id:"report-"+Date.now(),
+  dept,title,body,
+  task:document.getElementById("reportTask").value,
+  gate:document.getElementById("reportGate").value,
+  status:"Pending review",
+  date:new Date().toLocaleString()
+ });
+ document.getElementById("reportTitle").value="";
+ document.getElementById("reportBody").value="";
+ document.getElementById("reportTask").value="";
+ log("Report submitted by "+departments[dept][2]);
+};
+window.reviewReport=function(id,action) {
+ const r=state.reports.find(x=>x.id===id);
+ if(!r)return;
+ if(action==="Accept") {
+  r.status="Accepted";
+  state.memory.push({
+   id:"memory-"+Date.now(),
+   type:"Accepted report",
+   title:r.title,
+   body:r.body,
+   date:new Date().toLocaleString()
   });
-  const mesh = new THREE.Mesh(new THREE.PlaneGeometry(size*4,size),material);
-  mesh.rotation.x = -Math.PI/2;
-  mesh.position.set(x,.035,z);
-  scene.add(mesh);
+ } else if(action==="Revise") {
+  r.status="Revision requested";
+ } else if(action==="Decision") {
+  r.status="CEO decision required";
+ }
+ log("Executive Manager: "+action+" — "+r.title);
+};
+function renderReports() {
+ const pending=state.reports.filter(r=>r.status==="Pending review"||r.status==="Revision requested");
+ const accepted=state.reports.filter(r=>r.status==="Accepted");
+ const decisions=state.reports.filter(r=>r.status==="CEO decision required"||r.gate==="YELLOW"||r.gate==="RED");
+ document.getElementById("reportInbox").innerHTML=pending.map(r=>`
+  <div class="reportitem"><b>${escapeHTML(r.title)}</b>
+   <p class="small">${escapeHTML(departments[r.dept][1])} · ${escapeHTML(r.date)} · ${escapeHTML(r.status)}</p>
+   <p>${escapeHTML(r.body)}</p>
+   <div class="actions">
+    <button class="good" onclick="reviewReport('${r.id}','Accept')">Accept report</button>
+    <button onclick="reviewReport('${r.id}','Revise')">Request revision</button>
+    <button class="warning" onclick="reviewReport('${r.id}','Decision')">Flag CEO decision</button>
+   </div>
+  </div>
+ `).join("")||"<p>No reports awaiting review.</p>";
+ document.getElementById("acceptedReports").innerHTML=accepted.map(r=>`<div class="memoryitem"><b>${escapeHTML(r.title)}</b><p class="small">${escapeHTML(r.date)}</p>${escapeHTML(r.body)}</div>`).join("")||"<p>No accepted reports yet.</p>";
+ document.getElementById("approvalQueue").innerHTML=decisions.map(r=>`<div class="reportitem"><span class="pill ${r.gate==="RED"?"red":"yellow"}">${escapeHTML(r.gate)}</span><b> ${escapeHTML(r.title)}</b><p>${escapeHTML(r.status)}</p>${escapeHTML(r.body)}</div>`).join("")||"<p>No CEO decisions waiting.</p>";
 }
 
-function room(name,x,z,w,d,color) {
-  // Floor zone
-  const floor = box(name+" floor",x,.03,z,w,.08,d,
-    new THREE.MeshStandardMaterial({color,roughness:.9}));
-  floor.receiveShadow = true;
+/* BUSINESS MEMORY */
+window.addMemory=function() {
+ const title=document.getElementById("memoryTitle").value.trim();
+ const body=document.getElementById("memoryBody").value.trim();
+ if(!title||!body){alert("Enter a title and memory content.");return}
+ state.memory.push({
+  id:"memory-"+Date.now(),
+  type:document.getElementById("memoryType").value,
+  title,body,date:new Date().toLocaleString()
+ });
+ document.getElementById("memoryTitle").value="";
+ document.getElementById("memoryBody").value="";
+ log("Shared business memory updated: "+title);
+};
+window.deleteMemory=function(id) {
+ if(!confirm("Delete this memory record?"))return;
+ state.memory=state.memory.filter(m=>m.id!==id);
+ log("Memory record deleted.");
+};
+function renderMemory() {
+ document.getElementById("memoryList").innerHTML=state.memory.map(m=>`
+  <div class="memoryitem">
+   <span class="pill">${escapeHTML(m.type)}</span>
+   <h3>${escapeHTML(m.title)}</h3>
+   <p>${escapeHTML(m.body)}</p>
+   <p class="small">${escapeHTML(m.date||"")}</p>
+   <button onclick="deleteMemory('${m.id}')">Delete record</button>
+  </div>
+ `).join("")||"<p>No shared memory records yet.</p>";
+};
+window.exportMemory=function() {
+ downloadFile("HQ-business-memory.json",JSON.stringify(state.memory,null,2),"application/json");
+};
 
-  // Rear wall and side partitions
-  box(name+" rear wall",x,.85,z-d/2,w,1.7,.15,materials.wall);
-  box(name+" left wall",x-w/2,.85,z,.15,1.7,d,materials.wall);
-  box(name+" right wall",x+w/2,.85,z,.15,1.7,d,materials.wall);
+/* BACKUP */
+function downloadFile(name,content,type) {
+ const blob=new Blob([content],{type});
+ const url=URL.createObjectURL(blob);
+ const a=document.createElement("a");
+ a.href=url;a.download=name;a.click();
+ URL.revokeObjectURL(url);
+}
+window.exportBackup=function() {
+ downloadFile("AI-Ecommerce-HQ-backup.json",JSON.stringify(state,null,2),"application/json");
+};
+window.importBackup=function(file) {
+ const reader=new FileReader();
+ reader.onload=()=>{
+  try {
+   state=JSON.parse(reader.result);
+   save();renderAll();alert("HQ backup restored.");
+  } catch(e) {alert("That backup file could not be read.")}
+ };
+ reader.readAsText(file);
+};
 
-  // Glass front partition
-  box(name+" glass partition",x,.85,z+d/2,w,1.7,.08,materials.glass);
-  label(name.toUpperCase(),x,z,color === 0x263b50 ? "#f1c879":"#ffffff");
+/* DASHBOARD AND COUNTS */
+function renderDashboard() {
+ const open=state.tasks.filter(t=>t.status!=="Done").length;
+ const pending=state.reports.filter(r=>r.status==="Pending review").length;
+ const approvals=state.reports.filter(r=>r.status==="CEO decision required"||r.gate==="YELLOW"||r.gate==="RED").length;
+ document.getElementById("openCount").textContent=open;
+ document.getElementById("reportCount").textContent=pending;
+ document.getElementById("approvalCount").textContent=approvals;
+ document.getElementById("dashboardActivity").innerHTML=state.activity.slice(0,8).map(a=>`<div class="memoryitem"><b>${escapeHTML(a.message)}</b><p class="small">${escapeHTML(a.date)}</p></div>`).join("")||"<p>No activity recorded yet.</p>";
+}
+function renderAll() {
+ renderDashboard();renderDepartments();renderTasks();renderReports();renderMemory();
+ save();
 }
 
-function desk(x,z,rotation=0) {
-  const group = new THREE.Group();
-  group.position.set(x,0,z);
-  group.rotation.y = rotation;
-  scene.add(group);
+/* THREE.JS OFFICE SIMULATION */
+function initThree() {
+ if(threeReady) {renderer.setSize(document.getElementById("scene").clientWidth,document.getElementById("scene").clientHeight);return}
+ const container=document.getElementById("scene");
+ if(!container||container.clientWidth===0)return;
+ threeReady=true;
 
-  box("Desk top",0,.85,0,1.6,.12,.85,materials.wood,group);
-  box("Desk leg",-.62,.4,0,.09,.8,.09,materials.metal,group);
-  box("Desk leg",.62,.4,0,.09,.8,.09,materials.metal,group);
-  box("Computer monitor",0,1.35,-.22,.85,.52,.08,materials.dark,group);
-  box("Monitor display",0,1.36,-.17,.73,.4,.015,materials.screen,group);
-  box("Keyboard",0, .95,.25,.55,.035,.2,materials.dark,group);
+ scene=new THREE.Scene();
+ scene.background=new THREE.Color(0x101722);
+ scene.fog=new THREE.Fog(0x101722,35,75);
 
-  const chair = new THREE.Mesh(
-    new THREE.CylinderGeometry(.3,.32,.12,20),materials.dark
-  );
-  chair.position.set(0,.52,.85);
-  group.add(chair);
-  box("Chair back",0,.9,1.1,.55,.7,.12,materials.dark,group);
-  return group;
-}
+ camera=new THREE.PerspectiveCamera(42,container.clientWidth/container.clientHeight,.1,150);
+ camera.position.set(20,20,25);
 
-function plant(x,z) {
-  const pot = new THREE.Mesh(
-    new THREE.CylinderGeometry(.25,.2,.5,16),materials.wood
-  );
-  pot.position.set(x,.25,z);
-  scene.add(pot);
-  const leaves = new THREE.Mesh(
-    new THREE.SphereGeometry(.48,12,12),materials.green
-  );
-  leaves.position.set(x,.8,z);
-  leaves.scale.y = 1.25;
-  scene.add(leaves);
-}
+ renderer=new THREE.WebGLRenderer({antialias:true});
+ renderer.setSize(container.clientWidth,container.clientHeight);
+ renderer.setPixelRatio(Math.min(window.devicePixelRatio,2));
+ renderer.shadowMap.enabled=true;
+ renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+ renderer.outputColorSpace=THREE.SRGBColorSpace;
+ renderer.toneMapping=THREE.ACESFilmicToneMapping;
+ renderer.toneMappingExposure=1.15;
+ container.appendChild(renderer.domElement);
 
-function avatar(name,department,x,z,color) {
-  const group = new THREE.Group();
-  group.position.set(x,0,z);
-  group.userData = {name,department};
-  group.name = name;
+ controls=new OrbitControls(camera,renderer.domElement);
+ controls.enableDamping=true;
+ controls.target.set(0,0,0);
+ controls.maxPolarAngle=Math.PI/2.05;
+ controls.minDistance=9;
+ controls.maxDistance=45;
 
-  const bodyMaterial = new THREE.MeshStandardMaterial({color});
-  const body = new THREE.Mesh(
-    new THREE.CapsuleGeometry(.25,.65,5,10),bodyMaterial
-  );
-  body.position.y = .8;
-  body.castShadow = true;
-  group.add(body);
+ scene.add(new THREE.HemisphereLight(0xc8e3ff,0x46505b,2));
+ const sun=new THREE.DirectionalLight(0xffe4c2,3);
+ sun.position.set(-12,20,12);
+ sun.castShadow=true;
+ sun.shadow.mapSize.set(2048,2048);
+ scene.add(sun);
 
-  const head = new THREE.Mesh(
-    new THREE.SphereGeometry(.23,16,16),
-    new THREE.MeshStandardMaterial({color:0xd5a47f})
-  );
-  head.position.y = 1.42;
-  group.add(head);
+ const mat={
+  floor:new THREE.MeshStandardMaterial({color:0x687887,roughness:.8}),
+  wall:new THREE.MeshStandardMaterial({color:0xd8e0e8}),
+  glass:new THREE.MeshPhysicalMaterial({color:0x83c8e8,transparent:true,opacity:.22,roughness:.15}),
+  wood:new THREE.MeshStandardMaterial({color:0x916d4e}),
+  dark:new THREE.MeshStandardMaterial({color:0x172638}),
+  metal:new THREE.MeshStandardMaterial({color:0x8d9aa7,metalness:.55,roughness:.35}),
+  screen:new THREE.MeshStandardMaterial({color:0x10283d,emissive:0x164e70,emissiveIntensity:1}),
+  green:new THREE.MeshStandardMaterial({color:0x347d65})
+ };
+ function box(name,x,y,z,sx,sy,sz,material,parent=scene) {
+  const m=new THREE.Mesh(new THREE.BoxGeometry(sx,sy,sz),material);
+  m.name=name;m.position.set(x,y,z);
+  m.castShadow=true;m.receiveShadow=true;
+  parent.add(m);return m;
+ }
+ function floorLabel(text,x,z) {
+  const c=document.createElement("canvas");c.width=512;c.height=128;
+  const ctx=c.getContext("2d");
+  ctx.fillStyle="#ffffff";ctx.font="bold 44px Arial";ctx.textAlign="center";
+  ctx.fillText(text,256,78);
+  const tex=new THREE.CanvasTexture(c);
+  const m=new THREE.Mesh(new THREE.PlaneGeometry(4,1),new THREE.MeshBasicMaterial({map:tex,transparent:true,side:THREE.DoubleSide}));
+  m.rotation.x=-Math.PI/2;m.position.set(x,.06,z);scene.add(m);
+  return m;
+ }
+ function room(name,x,z,w,d,color) {
+  box(name+" floor",x,.03,z,w,.08,d,new THREE.MeshStandardMaterial({color}));
+  box(name+" rear wall",x,.9,z-d/2,w,1.8,.15,mat.wall);
+  box(name+" left wall",x-w/2,.9,z,.15,1.8,d,mat.wall);
+  box(name+" right wall",x+w/2,.9,z,.15,1.8,d,mat.wall);
+  box(name+" glass",x,.9,z+d/2,w,1.8,.08,mat.glass);
+  floorLabel(name.toUpperCase(),x,z);
+ }
+ function desk(x,z) {
+  const g=new THREE.Group();g.position.set(x,0,z);scene.add(g);
+  box("Desk",0,.85,0,1.5,.12,.8,mat.wood,g);
+  box("Monitor",0,1.35,-.2,.8,.5,.08,mat.dark,g);
+  box("Screen",0,1.36,-.15,.7,.4,.02,mat.screen,g);
+  box("Keyboard",0,.95,.22,.5,.04,.18,mat.dark,g);
+  box("Desk leg",-.6,.4,0,.08,.8,.08,mat.metal,g);
+  box("Desk leg",.6,.4,0,.08,.8,.08,mat.metal,g);
+  box("Chair",0,.5,.85,.6,.12,.6,mat.dark,g);
+ }
+ function avatar(index,x,z) {
+  const d=departments[index];
+  const g=new THREE.Group();
+  g.position.set(x,0,z);
+  g.userData={name:d[2],department:d[1],index};
+  g.name=d[2];
+  const color=[0x497da6,0x8b6caa,0xb96e87,0x4f9a83,0xc28d4c,0x4e80b5,0x8c9c56,0x9b6c54,0x528d9c,0x8b729c][index];
+  const body=new THREE.Mesh(new THREE.CapsuleGeometry(.25,.65,5,10),new THREE.MeshStandardMaterial({color}));
+  body.position.y=.8;body.castShadow=true;g.add(body);
+  const head=new THREE.Mesh(new THREE.SphereGeometry(.23,16,16),new THREE.MeshStandardMaterial({color:0xd5a47f}));
+  head.position.y=1.42;g.add(head);
+  const hair=new THREE.Mesh(new THREE.SphereGeometry(.235,16,12,0,Math.PI*2,0,Math.PI*.55),new THREE.MeshStandardMaterial({color:0x34271f}));
+  hair.position.y=1.49;g.add(hair);
+  scene.add(g);employees.push(g);
+ }
+ box("Main floor",0,-.12,0,25,.25,19,mat.floor);
+ box("North wall",0,1,-9.5,25,2,.25,mat.wall);
+ box("South wall",0,1,9.5,25,2,.25,mat.wall);
+ box("West wall",-12.5,1,0,.25,2,19,mat.wall);
+ box("East wall",12.5,1,0,.25,2,19,mat.wall);
 
-  const hair = new THREE.Mesh(
-    new THREE.SphereGeometry(.235,16,12,0,Math.PI*2,0,Math.PI*.55),
-    new THREE.MeshStandardMaterial({color:0x34271f})
-  );
-  hair.position.y = 1.49;
-  group.add(hair);
+ room("Executive Suite",-8,-5,7,6,0x263b50);
+ room("Conference Room",0,-5,7,6,0x344a5b);
+ room("Marketing",-7,3,7,5,0x435767);
+ room("Operations",0,3,7,5,0x405568);
+ room("Technology",7,3,7,5,0x354c60);
 
-  const legs = new THREE.Mesh(
-    new THREE.BoxGeometry(.35,.45,.22),
-    new THREE.MeshStandardMaterial({color:0x202b38})
-  );
-  legs.position.y = .28;
-  group.add(legs);
+ box("CEO desk",-8,.85,-5,3,.14,1.4,mat.wood);
+ box("Reception desk",7,.65,-5,3,.9,1.1,mat.wood);
+ box("Conference table",0,.8,-5,4,.15,1.8,mat.wood);
+ box("Breakroom table",0,.65,7.4,3,.12,1.2,mat.wood);
+ box("Kitchen counter",3,.55,8.5,3,.9,.6,mat.dark);
 
-  scene.add(group);
-  employees.push(group);
-  return group;
-}
+ for(let i=0;i<3;i++) {
+  desk(-8+i*1.8,1.5);desk(-8+i*1.8,4);
+  desk(-1+i*1.8,1.5);desk(-1+i*1.8,4);
+  desk(6+i*1.8,1.5);desk(6+i*1.8,4);
+ }
+ const positions=[
+  [-9,-4],[-7,2.4],[-5,3.5],[-1,2.4],[1,3.6],
+  [6,2.4],[8,3.6],[9,6],[-4,7],[0,-3]
+ ];
+ positions.forEach((p,i)=>avatar(i,p[0],p[1]));
 
-const employees = [];
-
-// Main building floor
-box("Main building floor",0,-.12,0,25,.25,19,materials.floor);
-
-// Outer walls
-box("North exterior wall",0,1,-9.5,25,2,.25,materials.wall);
-box("South exterior wall",0,1,9.5,25,2,.25,materials.wall);
-box("West exterior wall",-12.5,1,0,.25,2,19,materials.wall);
-box("East exterior wall",12.5,1,0,.25,2,19,materials.wall);
-
-// Office zones
-room("Executive Suite",-8,-5,7,6,0x263b50);
-room("Conference Room",0,-5,7,6,0x344a5b);
-room("Marketing",-7,3,7,5,0x435767);
-room("Operations",0,3,7,5,0x405568);
-room("Technology",7,3,7,5,0x354c60);
-
-// Reception and lounge area
-box("Reception desk",7,.65,-5,3,.9,1.1,materials.wood);
-box("Reception counter",7,1.2,-5,3,.12,1.1,materials.gold);
-label("RECEPTION",7,-7,"#f1d49b",.7);
-
-// Executive office furniture
-box("CEO desk",-8,.85,-5,3,.14,1.4,materials.wood);
-box("CEO monitor",-8,1.4,-5.35,.8,.55,.1,materials.dark);
-box("CEO display",-8,1.4,-5.29,.7,.42,.02,materials.screen);
-box("Executive table",-8,.55,-7.3,2.3,.12,.9,materials.desk);
-
-// Conference room table and chairs
-box("Conference table",0,.8,-5,4,.15,1.8,materials.wood);
-for(let i=0;i<4;i++){
-  box("Conference chair", -2.5+i*1.65,.5,-6.5,.65,.9,.65,materials.dark);
-  box("Conference chair", -2.5+i*1.65,.5,-3.5,.65,.9,.65,materials.dark);
-}
-
-// Department workstations
-for(let i=0;i<3;i++) {
-  desk(-8+i*1.8,1.5);
-  desk(-8+i*1.8,4);
-  desk(-1+i*1.8,1.5);
-  desk(-1+i*1.8,4);
-  desk(6+i*1.8,1.5);
-  desk(6+i*1.8,4);
-}
-
-// Break room furniture
-box("Breakroom table",0,.65,7.4,3,.12,1.2,materials.wood);
-box("Kitchen counter",3,.55,8.5,3,.9,.6,materials.dark);
-box("Coffee machine",3,1.2,8.5,.5,.55,.45,materials.metal);
-label("BREAK LOUNGE",0,8.7,"#d9f0ff",.6);
-
-// Plants and decorative features
-plant(-11,-8);
-plant(11,-8);
-plant(-11,8);
-plant(11,8);
-plant(4,-7);
-
-// AI employees
-avatar("Ava Morgan","Executive Assistant",-9,-4,0x497da6);
-avatar("Noah Brooks","Marketing",-7,2.4,0x8b6caa);
-avatar("Mia Carter","Marketing",-5,3.5,0xb96e87);
-avatar("Ethan Reed","Operations",-1,2.4,0x4f9a83);
-avatar("Zoe Bennett","Operations",1,3.6,0xc28d4c);
-avatar("Leo Parker","Technology",6,2.4,0x4e80b5);
-avatar("Ivy Collins","Technology",8,3.6,0x8c9c56);
-avatar("Oliver James","Reception",7,-4,0x8b729c);
-
-// Decorative ceiling lights
-for(let x=-9;x<=9;x+=6) {
+ for(let x=-9;x<=9;x+=6) {
   for(let z=-6;z<=6;z+=6) {
-    const light = new THREE.PointLight(0xffe5bd,35,8);
-    light.position.set(x,3.5,z);
-    scene.add(light);
-    box("Ceiling light",x,1.95,z,2,.04,.25,materials.gold);
+   const light=new THREE.PointLight(0xffe5bd,30,8);
+   light.position.set(x,3.5,z);scene.add(light);
   }
-}
-
-// Selection and employee directory
-const raycaster = new THREE.Raycaster();
-const pointer = new THREE.Vector2();
-
-renderer.domElement.addEventListener("pointerdown",(event)=>{
-  pointer.x = (event.clientX/window.innerWidth)*2-1;
-  pointer.y = -(event.clientY/window.innerHeight)*2+1;
+ }
+ const raycaster=new THREE.Raycaster();
+ const pointer=new THREE.Vector2();
+ renderer.domElement.addEventListener("pointerdown",event=>{
+  pointer.x=(event.clientX/renderer.domElement.clientWidth)*2-1;
+  pointer.y=-(event.clientY/renderer.domElement.clientHeight)*2+1;
   raycaster.setFromCamera(pointer,camera);
+  const hits=raycaster.intersectObjects(employees,true);
+  if(!hits.length)return;
+  let obj=hits[0].object;
+  while(obj&&!obj.userData.name)obj=obj.parent;
+  if(!obj)return;
+  const d=departments[obj.userData.index];
+  document.getElementById("employeeName").textContent=d[2];
+  document.getElementById("employeeInfo").textContent=d[1]+". "+d[3];
+ });
 
-  const hits = raycaster.intersectObjects(scene.children,true);
-  let selected = null;
-
-  for(const hit of hits) {
-    let object = hit.object;
-    while(object && !object.userData.name) object = object.parent;
-    if(object && object.userData.name) {
-      selected = object;
-      break;
-    }
-  }
-
-  if(selected) {
-    document.getElementById("employeeName").textContent =
-      selected.userData.name;
-    document.getElementById("employeeInfo").textContent =
-      "Department: " + selected.userData.department +
-      ". AI employee profile selected.";
-  }
-});
-
-document.getElementById("resetView").addEventListener("click",()=>{
-  camera.position.set(19,19,24);
-  controls.target.set(0,0,0);
-  controls.update();
-});
-
-window.addEventListener("resize",()=>{
-  camera.aspect = window.innerWidth/window.innerHeight;
-  camera.updateProjectionMatrix();
-  renderer.setSize(window.innerWidth,window.innerHeight);
-});
-
-function animate() {
+ window.addEventListener("resize",resizeThree);
+ function animate() {
   requestAnimationFrame(animate);
   controls.update();
   renderer.render(scene,camera);
+ }
+ animate();
 }
-animate();
+function resizeThree() {
+ if(!renderer||!camera)return;
+ const el=document.getElementById("scene");
+ if(!el||!el.clientWidth)return;
+ camera.aspect=el.clientWidth/el.clientHeight;
+ camera.updateProjectionMatrix();
+ renderer.setSize(el.clientWidth,el.clientHeight);
+}
+window.resetCamera=function() {
+ if(!camera||!controls)return;
+ camera.position.set(20,20,25);
+ controls.target.set(0,0,0);
+ controls.update();
+};
+window.toggleLabels=function() {
+ labelsVisible=!labelsVisible;
+};
 </script>
+
+<script>
+/* BRIDGE BETWEEN PAGE CONTROLS AND MODULE CODE */
+window.addEventListener("DOMContentLoaded",()=>{
+ load();
+ renderAll();
+});
+</script>
+
 </body>
 </html>
+
