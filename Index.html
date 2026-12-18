@@ -186,6 +186,98 @@ p,.muted {color:var(--muted);line-height:1.55}
   font-size:11px;
   padding:25px;
 }
+
+#scene {
+  position:relative;
+  width:100%;
+  height:76vh;
+  min-height:540px;
+  overflow:hidden;
+  border-radius:15px;
+  background:#ecefed;
+}
+
+#scene canvas {
+  display:block;
+  width:100%;
+  height:100%;
+  cursor:default;
+}
+
+#gameControls {
+  position:absolute;
+  inset:0;
+  pointer-events:none;
+  z-index:5;
+}
+
+#gamePad {
+  position:absolute;
+  left:18px;
+  bottom:18px;
+  display:grid;
+  grid-template-columns:repeat(3,48px);
+  gap:5px;
+  pointer-events:auto;
+}
+
+#gamePad button,
+#gameInteract {
+  width:48px;
+  height:48px;
+  padding:0;
+  border:1px solid rgba(255,255,255,.45);
+  background:rgba(25,42,57,.85);
+  color:white;
+  font-size:20px;
+  border-radius:12px;
+  touch-action:none;
+  user-select:none;
+}
+
+#gameInteract {
+  position:absolute;
+  right:20px;
+  bottom:25px;
+  width:90px;
+  height:60px;
+  font-size:13px;
+  font-weight:bold;
+  background:rgba(49,139,193,.92);
+  pointer-events:auto;
+}
+
+#gameHint {
+  position:absolute;
+  top:15px;
+  left:50%;
+  transform:translateX(-50%);
+  padding:9px 15px;
+  background:rgba(25,42,57,.85);
+  color:white;
+  border-radius:9px;
+  font-size:12px;
+  white-space:nowrap;
+  pointer-events:none;
+}
+
+@media(max-width:600px) {
+  #gamePad {
+    left:10px;
+    bottom:12px;
+    grid-template-columns:repeat(3,43px);
+  }
+
+  #gamePad button {
+    width:43px;
+    height:43px;
+  }
+
+  #gameInteract {
+    right:10px;
+    bottom:15px;
+  }
+}
 @media(max-width:700px) {
   main {padding:12px}
   .stats {grid-template-columns:repeat(2,minmax(0,1fr))}
@@ -458,13 +550,32 @@ let state = {
  selectedDept:0
 };
 
-let currentBrief = "";
+
 let threeReady = false;
 let renderer,scene,camera,controls;
 let employees = [];
 let labelsVisible = true;
 const roomLabels = [];
 
+// PLAYABLE CEO GAME VARIABLES
+let player = null;
+let playerBody = null;
+let playerLabel = null;
+let leftArm = null;
+let rightArm = null;
+let leftLeg = null;
+let rightLeg = null;
+
+let playerSpeed = 4.5;
+let gameClock = new THREE.Clock();
+
+const movement = {
+  forward:false,
+  backward:false,
+  left:false,
+  right:false
+};
+  
 function save() {
  try {
   localStorage.setItem("AI_ECOM_HQ_MAIN_V1",JSON.stringify(state));
@@ -974,7 +1085,7 @@ function initThree() {
  controls.maxPolarAngle=Math.PI/2.05;
  controls.minDistance=9;
  controls.maxDistance=45;
-
+ controls.enabled=false;
  scene.add(new THREE.HemisphereLight(0xc8e3ff,0x46505b,2));
 
  const sun=new THREE.DirectionalLight(0xffe4c2,3);
@@ -1231,13 +1342,18 @@ function initThree() {
 
  window.addEventListener("resize",resizeThree);
 
- function animate() {
-  requestAnimationFrame(animate);
-  controls.update();
-  renderer.render(scene,camera);
- }
+ window.resetCamera=function() {
+  if(!camera || !player) return;
 
- animate();
+  player.position.set(0,0,6.5);
+  player.rotation.set(0,0,0);
+
+  movement.forward=false;
+  movement.backward=false;
+  movement.left=false;
+  movement.right=false;
+};
+  animate();
 }
 
 function resizeThree() {
