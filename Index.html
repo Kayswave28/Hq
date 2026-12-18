@@ -5,15 +5,6 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>AI E-Commerce HQ | CEO Command Center</title>
 
-<script type="importmap">
-{
-  "imports": {
-    "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
-    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
-  }
-}
-</script>
-
 <style>
 :root {
   --bg:#101722;
@@ -202,6 +193,19 @@ p,.muted {color:var(--muted);line-height:1.55}
   width:100%;
   height:100%;
   cursor:default;
+}
+
+#officeCanvas {touch-action:none}
+#sceneStatus {
+  position:absolute;
+  inset:0;
+  z-index:2;
+  display:grid;
+  place-items:center;
+  padding:24px;
+  background:rgba(16,23,34,.88);
+  color:white;
+  text-align:center;
 }
 
 #gameControls {
@@ -503,7 +507,10 @@ Next step:"></textarea>
       <button onclick="toggleLabels()">Toggle room labels</button>
       <button onclick="showPage('departments')">Open department directory</button>
     </div>
-    <div id="scene"></div>
+    <div id="scene">
+      <canvas id="officeCanvas" aria-label="3D AI office"></canvas>
+      <div id="sceneStatus" class="hidden" role="status" aria-live="polite"></div>
+    </div>
     <div id="employeePanel">
       <strong id="employeeName">Select an AI employee</strong>
       <p id="employeeInfo" class="muted">Tap an employee in the 3D office to see their role and department.</p>
@@ -515,9 +522,9 @@ Next step:"></textarea>
 <div class="footer">AI E-Commerce HQ · CEO Command Center · Local workflow prototype</div>
 </main>
 
+<script src="https://cdn.babylonjs.com/babylon.js"></script>
 <script type="module">
-import * as THREE from "three";
-import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+const BABYLON=window.BABYLON;
 
 /* DEPARTMENT DEFINITIONS */
 const departments = [
@@ -553,30 +560,13 @@ let state = {
 };
 
 
-let threeReady = false;
-let renderer,scene,camera,controls;
+let babylonEngine=null;
+let babylonScene=null;
+let babylonCamera=null;
 let employees = [];
 let labelsVisible = true;
 const roomLabels = [];
-
-// PLAYABLE CEO GAME VARIABLES
-let player = null;
-let playerBody = null;
-let playerLabel = null;
-let leftArm = null;
-let rightArm = null;
-let leftLeg = null;
-let rightLeg = null;
-
-let playerSpeed = 4.5;
-let gameClock = new THREE.Clock();
-
-const movement = {
-  forward:false,
-  backward:false,
-  left:false,
-  right:false
-};
+let sceneResizeObserver=null;
   
 function save() {
  try {
@@ -632,8 +622,10 @@ window.showPage = function(page) {
 
  if(page==="simulation") {
   setTimeout(()=>{
-   initThree();
-   resizeThree();
+   if(!document.getElementById("simulationPage").classList.contains("hidden")) {
+    initBabylon();
+    resizeBabylon();
+   }
   },100);
  }
 };
@@ -1144,236 +1136,280 @@ function renderAll() {
  save();
 }
 
-/* THREE.JS OFFICE SIMULATION */
-function initThree() {
- if(threeReady) {
-  resizeThree();
+/* BABYLON.JS OFFICE SIMULATION */
+function initBabylon() {
+ if(babylonEngine) {
+  resizeBabylon();
   return;
  }
 
  const container=document.getElementById("scene");
+ const canvas=document.getElementById("officeCanvas");
+ const status=document.getElementById("sceneStatus");
 
- if(!container||container.clientWidth===0)return;
+ if(!container||!canvas||!container.clientWidth||!container.clientHeight)return;
 
- threeReady=true;
+ if(!BABYLON) {
+  status.textContent="The 3D office could not start because Babylon.js failed to load. Check your connection and reload.";
+  status.classList.remove("hidden");
+  return;
+ }
 
- scene=new THREE.Scene();
- scene.background=new THREE.Color(0x101722);
- scene.fog=new THREE.Fog(0x101722,35,75);
+ if(!BABYLON.Engine.isSupported()) {
+  status.textContent="This browser does not support the WebGL needed for the 3D office.";
+  status.classList.remove("hidden");
+  return;
+ }
 
- camera=new THREE.PerspectiveCamera(
-  42,
-  container.clientWidth/container.clientHeight,
-  .1,
-  150
+ status.classList.add("hidden");
+ babylonEngine=new BABYLON.Engine(
+  canvas,
+  true,
+  {stencil:true,preserveDrawingBuffer:false},
+  true
  );
-
- camera.position.set(20,20,25);
-
- renderer=new THREE.WebGLRenderer({antialias:true});
- renderer.setSize(container.clientWidth,container.clientHeight);
- renderer.setPixelRatio(Math.min(window.devicePixelRatio,2));
- renderer.shadowMap.enabled=true;
- renderer.shadowMap.type=THREE.PCFSoftShadowMap;
- renderer.outputColorSpace=THREE.SRGBColorSpace;
- renderer.toneMapping=THREE.ACESFilmicToneMapping;
- renderer.toneMappingExposure=1.15;
-
- container.appendChild(renderer.domElement);
-
- controls=new OrbitControls(camera,renderer.domElement);
- controls.enableDamping=true;
- controls.target.set(0,0,0);
- controls.maxPolarAngle=Math.PI/2.05;
- controls.minDistance=9;
- controls.maxDistance=45;
- controls.enabled=false;
- scene.add(new THREE.HemisphereLight(0xc8e3ff,0x46505b,2));
-
- const sun=new THREE.DirectionalLight(0xffe4c2,3);
- sun.position.set(-12,20,12);
- sun.castShadow=true;
- sun.shadow.mapSize.set(2048,2048);
- scene.add(sun);
+ babylonScene=new BABYLON.Scene(babylonEngine);
+ babylonScene.clearColor=new BABYLON.Color4(.91,.91,.88,1);
+ babylonScene.ambientColor=new BABYLON.Color3(.72,.72,.68);
 
  const mat={
-  floor:new THREE.MeshStandardMaterial({color:0x687887,roughness:.8}),
-  wall:new THREE.MeshStandardMaterial({color:0xd8e0e8}),
-  glass:new THREE.MeshPhysicalMaterial({
-   color:0x83c8e8,
-   transparent:true,
-   opacity:.22,
-   roughness:.15
-  }),
-  wood:new THREE.MeshStandardMaterial({color:0x916d4e}),
-  dark:new THREE.MeshStandardMaterial({color:0x172638}),
-  metal:new THREE.MeshStandardMaterial({
-   color:0x8d9aa7,
-   metalness:.55,
-   roughness:.35
-  }),
-  screen:new THREE.MeshStandardMaterial({
-   color:0x10283d,
-   emissive:0x164e70,
-   emissiveIntensity:1
-  }),
-  green:new THREE.MeshStandardMaterial({color:0x347d65})
+  floor:new BABYLON.StandardMaterial("officeFloor",babylonScene),
+  wall:new BABYLON.StandardMaterial("whiteWalls",babylonScene),
+  glass:new BABYLON.StandardMaterial("glassPartitions",babylonScene),
+  wood:new BABYLON.StandardMaterial("warmWood",babylonScene),
+  beige:new BABYLON.StandardMaterial("beigeFurniture",babylonScene),
+  dark:new BABYLON.StandardMaterial("officeMetal",babylonScene),
+  screen:new BABYLON.StandardMaterial("monitorScreen",babylonScene),
+  skin:new BABYLON.StandardMaterial("employeeSkin",babylonScene),
+  hair:new BABYLON.StandardMaterial("employeeHair",babylonScene)
  };
 
- function box(name,x,y,z,sx,sy,sz,material,parent=scene) {
-  const m=new THREE.Mesh(
-   new THREE.BoxGeometry(sx,sy,sz),
-   material
+ const setColor=(material,color)=>{
+  material.diffuseColor=BABYLON.Color3.FromHexString(color);
+ };
+
+ setColor(mat.floor,"#e7e2d9");
+ setColor(mat.wall,"#f5f4ef");
+ setColor(mat.glass,"#b8d8dc");
+ setColor(mat.wood,"#a87950");
+ setColor(mat.beige,"#cbbda6");
+ setColor(mat.dark,"#4b5358");
+ setColor(mat.screen,"#122535");
+ setColor(mat.skin,"#d5a47f");
+ setColor(mat.hair,"#34271f");
+ mat.floor.specularColor=new BABYLON.Color3(.12,.12,.12);
+ mat.wall.specularColor=new BABYLON.Color3(.18,.18,.18);
+ mat.glass.specularColor=new BABYLON.Color3(.8,.85,.85);
+ mat.glass.alpha=.3;
+ mat.glass.backFaceCulling=false;
+ mat.glass.transparencyMode=BABYLON.Material.MATERIAL_ALPHABLEND;
+ mat.wood.specularColor=new BABYLON.Color3(.28,.22,.16);
+ mat.beige.specularColor=new BABYLON.Color3(.18,.16,.13);
+ mat.screen.emissiveColor=BABYLON.Color3.FromHexString("#173d51");
+
+ const ambientLight=new BABYLON.HemisphericLight(
+  "officeAmbient",
+  new BABYLON.Vector3(0,1,0),
+  babylonScene
+ );
+ ambientLight.intensity=.82;
+ ambientLight.diffuse=new BABYLON.Color3(1,.96,.89);
+ ambientLight.groundColor=new BABYLON.Color3(.48,.44,.38);
+
+ const keyLight=new BABYLON.DirectionalLight(
+  "warmKeyLight",
+  new BABYLON.Vector3(-.55,-1,.45),
+  babylonScene
+ );
+ keyLight.position.set(-10,18,-8);
+ keyLight.intensity=1.5;
+
+ const shadowGenerator=new BABYLON.ShadowGenerator(1024,keyLight);
+ shadowGenerator.useBlurExponentialShadowMap=true;
+ shadowGenerator.blurKernel=24;
+
+ babylonCamera=new BABYLON.ArcRotateCamera(
+  "officeCamera",
+  Math.PI/2,
+  Math.PI/3,
+  27,
+  new BABYLON.Vector3(0,0,0),
+  babylonScene
+ );
+ babylonCamera.lowerRadiusLimit=18;
+ babylonCamera.upperRadiusLimit=38;
+ babylonCamera.lowerBetaLimit=.45;
+ babylonCamera.upperBetaLimit=1.35;
+
+ function box(name,x,y,z,sx,sy,sz,material,parent=null,castsShadow=true) {
+  const mesh=BABYLON.MeshBuilder.CreateBox(
+   name,
+   {width:sx,height:sy,depth:sz},
+   babylonScene
   );
-
-  m.name=name;
-  m.position.set(x,y,z);
-  m.castShadow=true;
-  m.receiveShadow=true;
-  parent.add(m);
-
-  return m;
+  mesh.position.set(x,y,z);
+  mesh.material=material;
+  mesh.receiveShadows=true;
+  if(parent)mesh.parent=parent;
+  if(castsShadow)shadowGenerator.addShadowCaster(mesh);
+  return mesh;
  }
 
  function floorLabel(text,x,z) {
-  const c=document.createElement("canvas");
-  c.width=512;
-  c.height=128;
-
-  const ctx=c.getContext("2d");
-  ctx.fillStyle="#ffffff";
-  ctx.font="bold 44px Arial";
-  ctx.textAlign="center";
-  ctx.fillText(text,256,78);
-
-  const tex=new THREE.CanvasTexture(c);
-
-  const m=new THREE.Mesh(
-   new THREE.PlaneGeometry(4,1),
-   new THREE.MeshBasicMaterial({
-    map:tex,
-    transparent:true,
-    side:THREE.DoubleSide
-   })
+  const texture=new BABYLON.DynamicTexture(
+   "label-"+text.replace(/\s+/g,"-"),
+   {width:512,height:128},
+   babylonScene,
+   true
   );
+  texture.hasAlpha=true;
+  const ctx=texture.getContext();
+  ctx.clearRect(0,0,512,128);
+  ctx.fillStyle="rgba(64,77,82,.88)";
+  ctx.fillRect(0,0,512,128);
+  ctx.fillStyle="#ffffff";
+  ctx.font="bold 34px Arial";
+  ctx.textAlign="center";
+  ctx.textBaseline="middle";
+  ctx.fillText(text.toUpperCase(),256,64);
+  texture.update();
 
-  m.rotation.x=-Math.PI/2;
-  m.position.set(x,.06,z);
-  m.visible=labelsVisible;
+  const labelMaterial=new BABYLON.StandardMaterial("labelMaterial-"+text,babylonScene);
+  labelMaterial.diffuseTexture=texture;
+  labelMaterial.emissiveColor=new BABYLON.Color3(.8,.8,.8);
+  labelMaterial.backFaceCulling=false;
 
-  scene.add(m);
-  roomLabels.push(m);
-
-  return m;
+  const label=BABYLON.MeshBuilder.CreatePlane(
+   "room-label-"+text,
+   {width:4,height:1},
+   babylonScene
+  );
+  label.rotation.x=Math.PI/2;
+  label.position.set(x,.055,z);
+  label.material=labelMaterial;
+  label.isPickable=false;
+  label.isVisible=labelsVisible;
+  roomLabels.push(label);
  }
 
- function room(name,x,z,w,d,color) {
-  box(
-   name+" floor",
-   x,.03,z,w,.08,d,
-   new THREE.MeshStandardMaterial({color})
+ function room(name,x,z,w,d,floorColor) {
+  const roomFloor=new BABYLON.StandardMaterial("floor-"+name,babylonScene);
+  roomFloor.diffuseColor=BABYLON.Color3.FromHexString(floorColor);
+  roomFloor.specularColor=new BABYLON.Color3(.1,.1,.1);
+  const floor=BABYLON.MeshBuilder.CreateGround(
+   "floor-"+name,
+   {width:w,height:d},
+   babylonScene
   );
+  floor.position.set(x,.025,z);
+  floor.material=roomFloor;
+  floor.receiveShadows=true;
 
-  box(name+" rear wall",x,.9,z-d/2,w,1.8,.15,mat.wall);
-  box(name+" left wall",x-w/2,.9,z,.15,1.8,d,mat.wall);
-  box(name+" right wall",x+w/2,.9,z,.15,1.8,d,mat.wall);
-  box(name+" glass",x,.9,z+d/2,w,1.8,.08,mat.glass);
-
-  floorLabel(name.toUpperCase(),x,z);
+  const wallHeight=3.5;
+  box(name+" rear wall",x,wallHeight/2,z-d/2,w,wallHeight,.14,mat.wall);
+  box(name+" left wall",x-w/2,wallHeight/2,z,.14,wallHeight,d,mat.wall);
+  box(name+" right wall",x+w/2,wallHeight/2,z,.14,wallHeight,d,mat.wall);
+  box(name+" glass partition",x,wallHeight/2,z+d/2,w,wallHeight,.08,mat.glass,null,false);
+  floorLabel(name,x,z);
  }
 
  function desk(x,z) {
-  const g=new THREE.Group();
-  g.position.set(x,0,z);
-  scene.add(g);
+  const group=new BABYLON.TransformNode("desk-"+x+"-"+z,babylonScene);
+  group.position.set(x,0,z);
 
-  box("Desk",0,.85,0,1.5,.12,.8,mat.wood,g);
-  box("Monitor",0,1.35,-.2,.8,.5,.08,mat.dark,g);
-  box("Screen",0,1.36,-.15,.7,.4,.02,mat.screen,g);
-  box("Keyboard",0,.95,.22,.5,.04,.18,mat.dark,g);
-  box("Desk leg",-.6,.4,0,.08,.8,.08,mat.metal,g);
-  box("Desk leg",.6,.4,0,.08,.8,.08,mat.metal,g);
-  box("Chair",0,.5,.85,.6,.12,.6,mat.dark,g);
+  box("wood desktop",0,.86,0,1.55,.14,.82,mat.wood,group);
+  box("desktop leg",-.66,.42,0,.09,.82,.09,mat.dark,group);
+  box("desktop leg",.66,.42,0,.09,.82,.09,mat.dark,group);
+  box("monitor case",0,1.28,-.2,.78,.54,.08,mat.dark,group);
+  box("monitor display",0,1.29,-.15,.68,.42,.025,mat.screen,group);
+  box("keyboard",0,.96,.24,.52,.045,.19,mat.dark,group);
+  box("beige chair seat",0,.52,.96,.62,.14,.58,mat.beige,group);
+  box("beige chair back",0,.93,1.23,.62,.72,.13,mat.beige,group);
+ }
+
+ function sofa(x,z,width=3) {
+  const group=new BABYLON.TransformNode("lounge-sofa",babylonScene);
+  group.position.set(x,0,z);
+  box("sofa base",0,.43,0,width,.3,.92,mat.beige,group);
+  box("sofa back",0,.92,-.38,width,.78,.18,mat.beige,group);
+  box("sofa arm", -width/2+.12,.7,.02,.24,.6,.92,mat.beige,group);
+  box("sofa arm", width/2-.12,.7,.02,.24,.6,.92,mat.beige,group);
  }
 
  function avatar(index,x,z) {
-  const d=departments[index];
+  const department=departments[index];
+  const colors=[
+   "#497da6","#8b6caa","#b96e87","#4f9a83","#c28d4c",
+   "#4e80b5","#8c9c56","#9b6c54","#528d9c","#8b729c"
+  ];
+  const uniform=new BABYLON.StandardMaterial("employee-uniform-"+index,babylonScene);
+  uniform.diffuseColor=BABYLON.Color3.FromHexString(colors[index]);
 
-  const g=new THREE.Group();
-  g.position.set(x,0,z);
+  const employee=new BABYLON.TransformNode("employee-"+index,babylonScene);
+  employee.position.set(x,0,z);
+  employee.metadata={employeeIndex:index};
+  employee.name=department[2];
 
-  g.userData={
-   name:d[2],
-   department:d[1],
-   index
-  };
-
-  g.name=d[2];
-
-  const color=[
-   0x497da6,
-   0x8b6caa,
-   0xb96e87,
-   0x4f9a83,
-   0xc28d4c,
-   0x4e80b5,
-   0x8c9c56,
-   0x9b6c54,
-   0x528d9c,
-   0x8b729c
-  ][index];
-
-  const body=new THREE.Mesh(
-   new THREE.CapsuleGeometry(.25,.65,5,10),
-   new THREE.MeshStandardMaterial({color})
+  const body=BABYLON.MeshBuilder.CreateCylinder(
+   "employee-body-"+index,
+   {height:1,diameterTop:.42,diameterBottom:.62,tessellation:12},
+   babylonScene
   );
+  body.position.y=.82;
+  body.material=uniform;
+  body.parent=employee;
+  body.receiveShadows=true;
+  shadowGenerator.addShadowCaster(body);
 
-  body.position.y=.8;
-  body.castShadow=true;
-  g.add(body);
-
-  const head=new THREE.Mesh(
-   new THREE.SphereGeometry(.23,16,16),
-   new THREE.MeshStandardMaterial({color:0xd5a47f})
+  const head=BABYLON.MeshBuilder.CreateSphere(
+   "employee-head-"+index,
+   {diameter:.48,segments:12},
+   babylonScene
   );
+  head.position.y=1.48;
+  head.material=mat.skin;
+  head.parent=employee;
 
-  head.position.y=1.42;
-  g.add(head);
-
-  const hair=new THREE.Mesh(
-   new THREE.SphereGeometry(
-    .235,16,12,0,Math.PI*2,0,Math.PI*.55
-   ),
-   new THREE.MeshStandardMaterial({color:0x34271f})
+  const hair=BABYLON.MeshBuilder.CreateSphere(
+   "employee-hair-"+index,
+   {diameter:.5,segments:12},
+   babylonScene
   );
-
-  hair.position.y=1.49;
-  g.add(hair);
-
-  scene.add(g);
-  employees.push(g);
+  hair.scaling.y=.5;
+  hair.position.y=1.67;
+  hair.material=mat.hair;
+  hair.parent=employee;
+  employees.push(employee);
  }
 
  /* MAIN BUILDING */
- box("Main floor",0,-.12,0,25,.25,19,mat.floor);
- box("North wall",0,1,-9.5,25,2,.25,mat.wall);
- box("South wall",0,1,9.5,25,2,.25,mat.wall);
- box("West wall",-12.5,1,0,.25,2,19,mat.wall);
- box("East wall",12.5,1,0,.25,2,19,mat.wall);
+ const mainFloor=BABYLON.MeshBuilder.CreateGround(
+  "main-office-floor",
+  {width:26,height:20},
+  babylonScene
+ );
+ mainFloor.material=mat.floor;
+ mainFloor.receiveShadows=true;
+
+ box("north exterior wall",0,2.05,-9.9,26,4.1,.2,mat.wall);
+ box("south glass facade",0,2.05,9.9,26,4.1,.12,mat.glass,null,false);
+ box("west exterior wall",-12.9,2.05,0,.2,4.1,20,mat.wall);
+ box("east exterior wall",12.9,2.05,0,.2,4.1,20,mat.wall);
 
  /* OFFICE ROOMS */
- room("Executive Suite",-8,-5,7,6,0x263b50);
- room("Conference Room",0,-5,7,6,0x344a5b);
- room("Marketing",-7,3,7,5,0x435767);
- room("Operations",0,3,7,5,0x405568);
- room("Technology",7,3,7,5,0x354c60);
+ room("Executive Suite",-8,-5,7,6,"#eee9df");
+ room("Conference Room",0,-5,7,6,"#e8e4dc");
+ room("Marketing",-7,3,7,5,"#f0ece4");
+ room("Operations",0,3,7,5,"#ebe7df");
+ room("Technology",7,3,7,5,"#f0ece4");
 
  /* FURNITURE */
- box("CEO desk",-8,.85,-5,3,.14,1.4,mat.wood);
- box("Reception desk",7,.65,-5,3,.9,1.1,mat.wood);
- box("Conference table",0,.8,-5,4,.15,1.8,mat.wood);
- box("Breakroom table",0,.65,7.4,3,.12,1.2,mat.wood);
- box("Kitchen counter",3,.55,8.5,3,.9,.6,mat.dark);
+ box("CEO desk",-8,.9,-5,3,.16,1.5,mat.wood);
+ box("Reception desk",7,.72,-5,3,1,1.1,mat.wood);
+ box("Conference table",0,.82,-5,4,.16,1.8,mat.wood);
+ box("Breakroom table",0,.7,7.4,3,.14,1.2,mat.wood);
+ box("Kitchen counter",3,.65,8.5,3,1.1,.65,mat.beige);
+ sofa(-1.7,7.25,3.4);
 
  for(let i=0;i<3;i++) {
   desk(-8+i*1.8,1.5);
@@ -1387,103 +1423,74 @@ function initThree() {
  }
 
  /* TEN AI EMPLOYEES */
- const positions=[
-  [-9,-4],
-  [-7,2.4],
-  [-5,3.5],
-  [-1,2.4],
-  [1,3.6],
-  [6,2.4],
-  [8,3.6],
-  [9,6],
-  [-4,7],
-  [0,-3]
+ const employeePositions=[
+  [-9,-4],[-7,2.4],[-5,3.5],[-1,2.4],[1,3.6],
+  [6,2.4],[8,3.6],[9,6],[-4,7],[0,-3]
  ];
-
- positions.forEach((p,i)=>avatar(i,p[0],p[1]));
+ employeePositions.forEach((position,index)=>
+  avatar(index,position[0],position[1])
+ );
 
  /* CEILING LIGHTING */
  for(let x=-9;x<=9;x+=6) {
   for(let z=-6;z<=6;z+=6) {
-   const light=new THREE.PointLight(0xffe5bd,30,8);
-   light.position.set(x,3.5,z);
-   scene.add(light);
+   const light=new BABYLON.PointLight(
+    "warm-ceiling-light-"+x+"-"+z,
+    new BABYLON.Vector3(x,3.5,z),
+    babylonScene
+   );
+   light.diffuse=new BABYLON.Color3(1,.84,.68);
+   light.intensity=.45;
+   light.range=9;
   }
  }
 
  /* EMPLOYEE SELECTION */
- const raycaster=new THREE.Raycaster();
- const pointer=new THREE.Vector2();
+ babylonScene.onPointerObservable.add(pointerInfo=>{
+  if(pointerInfo.type!==BABYLON.PointerEventTypes.POINTERPICK)return;
+  let picked=pointerInfo.pickInfo?.pickedMesh;
 
- renderer.domElement.addEventListener("pointerdown",event=>{
-  const rect=renderer.domElement.getBoundingClientRect();
-
-  pointer.x=((event.clientX-rect.left)/rect.width)*2-1;
-  pointer.y=-((event.clientY-rect.top)/rect.height)*2+1;
-
-  raycaster.setFromCamera(pointer,camera);
-
-  const hits=raycaster.intersectObjects(employees,true);
-  if(!hits.length)return;
-
-  let obj=hits[0].object;
-
-  while(obj&&!obj.userData.name) {
-   obj=obj.parent;
+  while(picked&&!Number.isInteger(picked.metadata?.employeeIndex)) {
+   picked=picked.parent;
   }
 
-  if(!obj)return;
+  if(!picked)return;
 
-  const d=departments[obj.userData.index];
-
-  document.getElementById("employeeName").textContent=d[2];
-
+  const department=departments[picked.metadata.employeeIndex];
+  document.getElementById("employeeName").textContent=department[2];
   document.getElementById("employeeInfo").textContent=
-   d[1]+". "+d[3];
+   department[1]+". "+department[3];
  });
 
- window.addEventListener("resize",resizeThree);
-
- window.resetCamera=function() {
-  if(!camera || !player) return;
-
-  player.position.set(0,0,6.5);
-  player.rotation.set(0,0,0);
-
-  movement.forward=false;
-  movement.backward=false;
-  movement.left=false;
-  movement.right=false;
-};
-  animate();
+ babylonEngine.runRenderLoop(()=>babylonScene.render());
+ window.addEventListener("resize",resizeBabylon,{passive:true});
+ if(window.ResizeObserver) {
+  sceneResizeObserver=new ResizeObserver(resizeBabylon);
+  sceneResizeObserver.observe(container);
+ }
+ resizeBabylon();
 }
 
-function resizeThree() {
- if(!renderer||!camera)return;
-
- const el=document.getElementById("scene");
-
- if(!el||!el.clientWidth||!el.clientHeight)return;
-
- camera.aspect=el.clientWidth/el.clientHeight;
- camera.updateProjectionMatrix();
-
- renderer.setSize(el.clientWidth,el.clientHeight);
+function resizeBabylon() {
+ const container=document.getElementById("scene");
+ if(babylonEngine&&container?.clientWidth&&container?.clientHeight) {
+  babylonEngine.resize();
+ }
 }
 
 window.resetCamera=function() {
- if(!camera||!controls)return;
-
- camera.position.set(20,20,25);
- controls.target.set(0,0,0);
- controls.update();
+ if(!babylonCamera)return;
+ babylonCamera.alpha=Math.PI/2;
+ babylonCamera.beta=Math.PI/3;
+ babylonCamera.radius=27;
+ babylonCamera.setTarget(new BABYLON.Vector3(0,0,0));
 };
 
 window.toggleLabels=function() {
  labelsVisible=!labelsVisible;
 
  roomLabels.forEach(label=>{
-  label.visible=labelsVisible;
+  label.isVisible=labelsVisible;
  });
 };
 
