@@ -314,6 +314,8 @@ p,.muted {color:var(--muted);line-height:1.55}
       <button class="primary" onclick="showPage('departments')">Manage AI departments</button>
       <button onclick="showPage('simulation')">Enter 3D headquarters</button>
       <button onclick="exportBackup()">Export HQ backup</button>
+      <button onclick="document.getElementById('backupFile').click()">Restore HQ backup</button>
+      <input id="backupFile" class="hidden" type="file" accept=".json,application/json" aria-label="Select HQ backup JSON file" onchange="if(this.files[0] && confirm('Restore this backup? Current HQ data will be replaced.')) importBackup(this.files[0]); this.value='';">
     </div>
   </div>
 
@@ -990,18 +992,118 @@ window.exportBackup=function() {
  );
 };
 
+function validateBackup(data) {
+ const isObject=value=>value!==null&&typeof value==="object"&&!Array.isArray(value);
+ const requiredFields=["tasks","reports","memory","activity","selectedDept"];
+
+ if(!isObject(data))return "The file must contain a dashboard backup object.";
+
+ const missingFields=requiredFields.filter(field=>
+  !Object.prototype.hasOwnProperty.call(data,field)
+ );
+
+ if(missingFields.length) {
+  return "Missing required field(s): "+missingFields.join(", ")+".";
+ }
+
+ for(const field of ["tasks","reports","memory","activity"]) {
+  if(!Array.isArray(data[field])) {
+   return "The "+field+" field must be an array.";
+  }
+ }
+
+ const isDepartmentIndex=value=>
+  Number.isInteger(value)&&value>=0&&value<departments.length;
+ const hasStrings=(record,fields)=>
+  fields.every(field=>typeof record[field]==="string");
+ const validGates=["GREEN","YELLOW","RED"];
+ const validTaskStatuses=["Queued","Working","Blocked","Done"];
+ const validReportStatuses=[
+  "Pending review",
+  "Accepted",
+  "Revision requested",
+  "CEO decision required"
+ ];
+
+ if(!Number.isInteger(data.selectedDept)||!isDepartmentIndex(data.selectedDept)) {
+  return "The selectedDept field must be a valid department number from 0 to 9.";
+ }
+
+ if(!data.tasks.every(task=>
+  isObject(task)&&
+  hasStrings(task,["id","title","desc","status","gate"])&&
+  isDepartmentIndex(task.dept)&&
+  validTaskStatuses.includes(task.status)&&
+  validGates.includes(task.gate)
+ )) {
+  return "The tasks field contains an invalid task record.";
+ }
+
+ if(!data.reports.every(report=>
+  isObject(report)&&
+  hasStrings(report,["id","title","body","task","status","gate","date"])&&
+  isDepartmentIndex(report.dept)&&
+  validReportStatuses.includes(report.status)&&
+  validGates.includes(report.gate)
+ )) {
+  return "The reports field contains an invalid report record.";
+ }
+
+ if(!data.memory.every(record=>
+  isObject(record)&&hasStrings(record,["id","type","title","body","date"])
+ )) {
+  return "The memory field contains an invalid memory record.";
+ }
+
+ if(!data.activity.every(entry=>
+  isObject(entry)&&hasStrings(entry,["message","date"])
+ )) {
+  return "The activity field contains an invalid activity record.";
+ }
+
+ return "";
+}
+
 window.importBackup=function(file) {
+ if(!file||file.size===0) {
+  alert("The selected backup file is empty. Existing data was not changed.");
+  return;
+ }
+
  const reader=new FileReader();
 
  reader.onload=()=>{
-  try {
-   state=JSON.parse(reader.result);
-   save();
-   renderAll();
-   alert("HQ backup restored.");
-  } catch(e) {
-   alert("That backup file could not be read.");
+  const content=typeof reader.result==="string"?reader.result:"";
+
+  if(!content.trim()) {
+   alert("The selected backup file is empty. Existing data was not changed.");
+   return;
   }
+
+  let imported;
+
+  try {
+   imported=JSON.parse(content);
+  } catch(e) {
+   alert("The selected backup file is not valid JSON. Existing data was not changed.");
+   return;
+  }
+
+  const validationError=validateBackup(imported);
+
+  if(validationError) {
+   alert("Backup not restored: "+validationError+" Existing data was not changed.");
+   return;
+  }
+
+  state=imported;
+  save();
+  renderAll();
+  alert("HQ backup restored.");
+ };
+
+ reader.onerror=()=>{
+  alert("The selected backup file could not be read. Existing data was not changed.");
  };
 
  reader.readAsText(file);
