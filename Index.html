@@ -289,6 +289,126 @@ p,.muted {color:var(--muted);line-height:1.55}
   h1 {font-size:24px}
   #scene {height:65vh;min-height:430px}
 }
+
+#gameControls {
+  display:none;
+  pointer-events:none;
+  position:absolute;
+  inset:0;
+  z-index:5;
+}
+.game-active #gameControls {display:block}
+#gameHint,#gameInfo,#gameExit,#gamePad,#gameInteract,#gameZoom {
+  position:absolute;
+  pointer-events:auto;
+}
+#gameHint {
+  top:15px;
+  left:50%;
+  transform:translateX(-50%);
+  max-width:calc(100% - 190px);
+  padding:9px 14px;
+  background:rgba(17,30,45,.9);
+  color:#fff;
+  border:1px solid rgba(255,255,255,.25);
+  border-radius:9px;
+  font-size:12px;
+  text-align:center;
+}
+#gameInfo {
+  top:15px;
+  left:15px;
+  width:min(300px,calc(100% - 30px));
+  padding:12px;
+  background:rgba(17,30,45,.9);
+  border:1px solid rgba(255,255,255,.25);
+  border-radius:10px;
+  color:white;
+}
+#gameInfo p {margin:6px 0 0;font-size:12px;color:#d4e4f2}
+#gameExit {top:15px;right:15px;background:#803e49}
+#gamePad {
+  left:18px;
+  bottom:18px;
+  display:grid;
+  grid-template-columns:repeat(3,48px);
+  gap:5px;
+}
+#gamePad button,#gameInteract,#gameZoom button {
+  min-width:48px;
+  min-height:48px;
+  padding:0;
+  border:1px solid rgba(255,255,255,.45);
+  background:rgba(25,42,57,.9);
+  color:white;
+  font-size:20px;
+  border-radius:12px;
+  touch-action:none;
+  user-select:none;
+}
+#gamePad button:active,#gameInteract:active {background:#318bc1}
+#gameInteract {
+  right:20px;
+  bottom:24px;
+  width:104px;
+  height:62px;
+  background:rgba(49,139,193,.95);
+  font-size:14px;
+  font-weight:bold;
+}
+#gameZoom {
+  right:25px;
+  top:50%;
+  transform:translateY(-50%);
+  display:grid;
+  gap:6px;
+}
+#gameZoom button {font-size:24px}
+body.game-active {overflow:hidden}
+body.game-active > header,body.game-active main>section:not(#simulationPage),
+body.game-active main>.footer {display:none!important}
+body.game-active main {margin:0;padding:0;max-width:none}
+body.game-active #simulationPage {
+  display:block!important;
+  position:fixed;
+  inset:0;
+  z-index:1000;
+  padding:0;
+  overflow:hidden;
+  background:#101722;
+}
+body.game-active #simulationPage>.hero,
+body.game-active #simulationPage .sim-controls,
+body.game-active #simulationPage #employeePanel,
+body.game-active #simulationPage .notice {display:none}
+body.game-active #simulationPage>.panel {
+  position:absolute;
+  inset:0;
+  margin:0;
+  padding:0;
+  overflow:hidden;
+  border:0;
+  border-radius:0;
+  background:transparent;
+}
+body.game-active #scene {
+  position:absolute;
+  inset:0;
+  width:100%;
+  height:100dvh;
+  min-height:0;
+  border-radius:0;
+}
+body.game-active #officeCanvas {width:100%;height:100%}
+@media(max-width:600px) {
+  #gameInfo {top:auto;bottom:150px;left:10px;width:min(230px,calc(100% - 20px))}
+  #gameHint {top:10px;max-width:calc(100% - 145px);font-size:10px}
+  #gameExit {top:10px;right:10px;padding:8px;font-size:12px}
+  #gamePad {left:10px;bottom:12px;grid-template-columns:repeat(3,43px)}
+  #gamePad button,#gameZoom button {min-width:43px;min-height:43px}
+  #gameInteract {right:10px;bottom:15px}
+  #gameZoom {right:12px}
+}
 </style>
 </head>
 
@@ -316,6 +436,7 @@ p,.muted {color:var(--muted);line-height:1.55}
     <p>Manage your AI departments, assign work, review reports, monitor progress and oversee your virtual headquarters.</p>
     <div class="row">
       <button class="primary" onclick="showPage('departments')">Manage AI departments</button>
+      <button class="primary" onclick="startGame()">Play CEO Game</button>
       <button onclick="showPage('simulation')">Enter 3D headquarters</button>
       <button onclick="exportBackup()">Export HQ backup</button>
       <button onclick="document.getElementById('backupFile').click()">Restore HQ backup</button>
@@ -499,7 +620,8 @@ Next step:"></textarea>
   <div class="hero">
     <div class="eyebrow">VIRTUAL WORKPLACE / FLOOR 01</div>
     <h1>AI E-Commerce Headquarters</h1>
-    <p>Explore your 3D office, select AI employees and inspect their department assignments.</p>
+    <p>Explore your 3D office, play as the CEO, and interact with AI employees and workstations.</p>
+    <button class="primary" onclick="startGame()">Play Game</button>
   </div>
   <div class="panel">
     <div class="sim-controls">
@@ -510,6 +632,25 @@ Next step:"></textarea>
     <div id="scene">
       <canvas id="officeCanvas" aria-label="3D AI office"></canvas>
       <div id="sceneStatus" class="hidden" role="status" aria-live="polite"></div>
+      <div id="gameControls" aria-label="Game controls">
+        <div id="gameHint">WASD / arrows to move · right-drag to look · E to interact</div>
+        <div id="gameInfo" role="status" aria-live="polite">
+          <strong id="gameMessage">Welcome to HQ</strong>
+          <p id="gameContext">Walk near an employee, computer, desk, or department entrance and press E.</p>
+        </div>
+        <button id="gameExit" onclick="exitGame()">Exit to Dashboard</button>
+        <div id="gamePad" aria-label="Movement controls">
+          <span></span><button type="button" data-move="ArrowUp" aria-label="Move forward">▲</button><span></span>
+          <button type="button" data-move="ArrowLeft" aria-label="Move left">◀</button>
+          <button type="button" data-move="ArrowDown" aria-label="Move backward">▼</button>
+          <button type="button" data-move="ArrowRight" aria-label="Move right">▶</button>
+        </div>
+        <div id="gameZoom" aria-label="Camera zoom controls">
+          <button type="button" onclick="zoomGameCamera(-1)" aria-label="Zoom in">+</button>
+          <button type="button" onclick="zoomGameCamera(1)" aria-label="Zoom out">−</button>
+        </div>
+        <button id="gameInteract" onclick="interactNearby()">E · Interact</button>
+      </div>
     </div>
     <div id="employeePanel">
       <strong id="employeeName">Select an AI employee</strong>
@@ -522,7 +663,7 @@ Next step:"></textarea>
 <div class="footer">AI E-Commerce HQ · CEO Command Center · Local workflow prototype</div>
 </main>
 
-<script src="https://cdn.babylonjs.com/babylon.js"></script>
+<script src="vendor/babylon-9.40.0.js"></script>
 <script type="module">
 const BABYLON=window.BABYLON;
 
@@ -563,6 +704,16 @@ let state = {
 let babylonEngine=null;
 let babylonScene=null;
 let babylonCamera=null;
+let babylonRenderLoop=null;
+let babylonLoopRunning=false;
+let gameCamera=null;
+let playerCollider=null;
+let playerVisuals=null;
+let gameActive=false;
+let gameListenersAttached=false;
+let cameraPointer=null;
+const gameKeys=new Set();
+const interactables=[];
 let employees = [];
 let labelsVisible = true;
 const roomLabels = [];
@@ -607,6 +758,10 @@ function escapeHTML(value) {
 
 /* NAVIGATION */
 window.showPage = function(page) {
+ if(page!=="simulation") {
+  if(gameActive)setGameActive(false);
+  stopBabylonRenderLoop();
+ }
  const pages=["dashboard","departments","tasks","reviews","memory","simulation"];
 
  pages.forEach(p=>{
@@ -625,6 +780,7 @@ window.showPage = function(page) {
    if(!document.getElementById("simulationPage").classList.contains("hidden")) {
     initBabylon();
     resizeBabylon();
+    startBabylonRenderLoop();
    }
   },100);
  }
@@ -1147,7 +1303,7 @@ function initBabylon() {
  const canvas=document.getElementById("officeCanvas");
  const status=document.getElementById("sceneStatus");
 
- if(!container||!canvas||!container.clientWidth||!container.clientHeight)return;
+ if(!container||!canvas||!status||!container.clientWidth||!container.clientHeight)return;
 
  if(!BABYLON) {
   status.textContent="The 3D office could not start because Babylon.js failed to load. Check your connection and reload.";
@@ -1162,13 +1318,22 @@ function initBabylon() {
  }
 
  status.classList.add("hidden");
- babylonEngine=new BABYLON.Engine(
-  canvas,
-  true,
-  {stencil:true,preserveDrawingBuffer:false},
-  true
- );
+ try {
+  babylonEngine=new BABYLON.Engine(
+   canvas,
+   true,
+   {stencil:true,preserveDrawingBuffer:false},
+   true
+  );
+  babylonEngine.setHardwareScalingLevel(1.25);
+ } catch(error) {
+  console.error("Babylon.js engine initialization failed",error);
+  status.textContent="The 3D office could not start because this browser could not create a WebGL context.";
+  status.classList.remove("hidden");
+  return;
+ }
  babylonScene=new BABYLON.Scene(babylonEngine);
+ babylonScene.collisionsEnabled=true;
  babylonScene.clearColor=new BABYLON.Color4(.91,.91,.88,1);
  babylonScene.ambientColor=new BABYLON.Color3(.72,.72,.68);
 
@@ -1181,7 +1346,14 @@ function initBabylon() {
   dark:new BABYLON.StandardMaterial("officeMetal",babylonScene),
   screen:new BABYLON.StandardMaterial("monitorScreen",babylonScene),
   skin:new BABYLON.StandardMaterial("employeeSkin",babylonScene),
-  hair:new BABYLON.StandardMaterial("employeeHair",babylonScene)
+  hair:new BABYLON.StandardMaterial("employeeHair",babylonScene),
+  ceoSkin:new BABYLON.StandardMaterial("ceoSkin",babylonScene),
+  ceoHair:new BABYLON.StandardMaterial("ceoHair",babylonScene),
+  ceoJacket:new BABYLON.StandardMaterial("ceoJacket",babylonScene),
+  ceoSkirt:new BABYLON.StandardMaterial("ceoSkirt",babylonScene),
+  ceoBlouse:new BABYLON.StandardMaterial("ceoBlouse",babylonScene),
+  ceoShoes:new BABYLON.StandardMaterial("ceoShoes",babylonScene),
+  invisible:new BABYLON.StandardMaterial("collisionMaterial",babylonScene)
  };
 
  const setColor=(material,color)=>{
@@ -1197,6 +1369,13 @@ function initBabylon() {
  setColor(mat.screen,"#122535");
  setColor(mat.skin,"#d5a47f");
  setColor(mat.hair,"#34271f");
+ setColor(mat.ceoSkin,"#d99f79");
+ setColor(mat.ceoHair,"#30241f");
+ setColor(mat.ceoJacket,"#356d82");
+ setColor(mat.ceoSkirt,"#263d55");
+ setColor(mat.ceoBlouse,"#f4eee3");
+ setColor(mat.ceoShoes,"#332c2a");
+ mat.invisible.alpha=0;
  mat.floor.specularColor=new BABYLON.Color3(.12,.12,.12);
  mat.wall.specularColor=new BABYLON.Color3(.18,.18,.18);
  mat.glass.specularColor=new BABYLON.Color3(.8,.85,.85);
@@ -1224,9 +1403,9 @@ function initBabylon() {
  keyLight.position.set(-10,18,-8);
  keyLight.intensity=1.5;
 
- const shadowGenerator=new BABYLON.ShadowGenerator(1024,keyLight);
+ const shadowGenerator=new BABYLON.ShadowGenerator(512,keyLight);
  shadowGenerator.useBlurExponentialShadowMap=true;
- shadowGenerator.blurKernel=24;
+ shadowGenerator.blurKernel=12;
 
  babylonCamera=new BABYLON.ArcRotateCamera(
   "officeCamera",
@@ -1241,7 +1420,7 @@ function initBabylon() {
  babylonCamera.lowerBetaLimit=.45;
  babylonCamera.upperBetaLimit=1.35;
 
- function box(name,x,y,z,sx,sy,sz,material,parent=null,castsShadow=true) {
+ function box(name,x,y,z,sx,sy,sz,material,parent=null,castsShadow=true,collides=true) {
   const mesh=BABYLON.MeshBuilder.CreateBox(
    name,
    {width:sx,height:sy,depth:sz},
@@ -1250,9 +1429,15 @@ function initBabylon() {
   mesh.position.set(x,y,z);
   mesh.material=material;
   mesh.receiveShadows=true;
+  mesh.checkCollisions=collides;
   if(parent)mesh.parent=parent;
   if(castsShadow)shadowGenerator.addShadowCaster(mesh);
   return mesh;
+ }
+
+ function registerInteractable(target,kind,label,departmentIndex=null) {
+  interactables.push({target,kind,label,departmentIndex});
+  return target;
  }
 
  function floorLabel(text,x,z) {
@@ -1292,7 +1477,7 @@ function initBabylon() {
   roomLabels.push(label);
  }
 
- function room(name,x,z,w,d,floorColor) {
+ function room(name,x,z,w,d,floorColor,departmentIndex) {
   const roomFloor=new BABYLON.StandardMaterial("floor-"+name,babylonScene);
   roomFloor.diffuseColor=BABYLON.Color3.FromHexString(floorColor);
   roomFloor.specularColor=new BABYLON.Color3(.1,.1,.1);
@@ -1309,19 +1494,27 @@ function initBabylon() {
   box(name+" rear wall",x,wallHeight/2,z-d/2,w,wallHeight,.14,mat.wall);
   box(name+" left wall",x-w/2,wallHeight/2,z,.14,wallHeight,d,mat.wall);
   box(name+" right wall",x+w/2,wallHeight/2,z,.14,wallHeight,d,mat.wall);
-  box(name+" glass partition",x,wallHeight/2,z+d/2,w,wallHeight,.08,mat.glass,null,false);
+  const doorwayWidth=1.8;
+  const panelWidth=(w-doorwayWidth)/2;
+  box(name+" left glass partition",x-w/2+panelWidth/2,wallHeight/2,z+d/2,panelWidth,wallHeight,.08,mat.glass,null,false);
+  box(name+" right glass partition",x+w/2-panelWidth/2,wallHeight/2,z+d/2,panelWidth,wallHeight,.08,mat.glass,null,false);
   floorLabel(name,x,z);
+  const entrance=new BABYLON.TransformNode("entrance-"+name,babylonScene);
+  entrance.position.set(x,0,z+d/2+.65);
+  registerInteractable(entrance,"department",name+" entrance",departmentIndex);
  }
 
  function desk(x,z) {
   const group=new BABYLON.TransformNode("desk-"+x+"-"+z,babylonScene);
   group.position.set(x,0,z);
+  registerInteractable(group,"desk","Office desk");
 
   box("wood desktop",0,.86,0,1.55,.14,.82,mat.wood,group);
   box("desktop leg",-.66,.42,0,.09,.82,.09,mat.dark,group);
   box("desktop leg",.66,.42,0,.09,.82,.09,mat.dark,group);
   box("monitor case",0,1.28,-.2,.78,.54,.08,mat.dark,group);
-  box("monitor display",0,1.29,-.15,.68,.42,.025,mat.screen,group);
+  const monitor=box("monitor display",0,1.29,-.15,.68,.42,.025,mat.screen,group);
+  registerInteractable(monitor,"computer","HQ computer terminal");
   box("keyboard",0,.96,.24,.52,.045,.19,mat.dark,group);
   box("beige chair seat",0,.52,.96,.62,.14,.58,mat.beige,group);
   box("beige chair back",0,.93,1.23,.62,.72,.13,mat.beige,group);
@@ -1349,6 +1542,7 @@ function initBabylon() {
   employee.position.set(x,0,z);
   employee.metadata={employeeIndex:index};
   employee.name=department[2];
+  registerInteractable(employee,"employee",department[2],index);
 
   const body=BABYLON.MeshBuilder.CreateCylinder(
    "employee-body-"+index,
@@ -1359,6 +1553,7 @@ function initBabylon() {
   body.material=uniform;
   body.parent=employee;
   body.receiveShadows=true;
+  body.checkCollisions=true;
   shadowGenerator.addShadowCaster(body);
 
   const head=BABYLON.MeshBuilder.CreateSphere(
@@ -1369,6 +1564,7 @@ function initBabylon() {
   head.position.y=1.48;
   head.material=mat.skin;
   head.parent=employee;
+  head.checkCollisions=true;
 
   const hair=BABYLON.MeshBuilder.CreateSphere(
    "employee-hair-"+index,
@@ -1380,6 +1576,126 @@ function initBabylon() {
   hair.material=mat.hair;
   hair.parent=employee;
   employees.push(employee);
+
+  const labelTexture=new BABYLON.DynamicTexture(
+   "employee-label-texture-"+index,
+   {width:512,height:150},
+   babylonScene,
+   true
+  );
+  labelTexture.hasAlpha=true;
+  const labelContext=labelTexture.getContext();
+  labelContext.fillStyle="rgba(17,30,45,.88)";
+  labelContext.fillRect(0,0,512,150);
+  labelContext.textAlign="center";
+  labelContext.textBaseline="middle";
+  labelContext.fillStyle="#ffffff";
+  labelContext.font="bold 34px Arial";
+  labelContext.fillText(department[2],256,52);
+  labelContext.fillStyle="#c8d8e6";
+  labelContext.font="24px Arial";
+  labelContext.fillText(department[1],256,108,480);
+  labelTexture.update();
+  const labelMaterial=new BABYLON.StandardMaterial("employee-label-material-"+index,babylonScene);
+  labelMaterial.diffuseTexture=labelTexture;
+  labelMaterial.emissiveColor=new BABYLON.Color3(.8,.8,.8);
+  labelMaterial.backFaceCulling=false;
+  const label=BABYLON.MeshBuilder.CreatePlane(
+   "employee-label-"+index,
+   {width:2.55,height:.75},
+   babylonScene
+  );
+  label.parent=employee;
+  label.position.y=2.35;
+  label.billboardMode=BABYLON.Mesh.BILLBOARDMODE_ALL;
+  label.material=labelMaterial;
+  label.isPickable=false;
+  label.checkCollisions=false;
+ }
+
+ function createPlayer() {
+  playerCollider=BABYLON.MeshBuilder.CreateCapsule(
+   "ceo-collision-capsule",
+   {height:1.9,radius:.38,tessellation:12},
+   babylonScene
+  );
+  playerCollider.position.set(-11,.95,8.4);
+  playerCollider.ellipsoid=new BABYLON.Vector3(.38,.92,.38);
+  playerCollider.ellipsoidOffset=BABYLON.Vector3.Zero();
+  playerCollider.checkCollisions=true;
+  playerCollider.isPickable=false;
+  playerCollider.visibility=0;
+  playerCollider.material=mat.invisible;
+  playerVisuals=new BABYLON.TransformNode("ceo-visuals",babylonScene);
+  playerVisuals.position.set(playerCollider.position.x,0,playerCollider.position.z);
+
+  const capsule=(name,x,y,z,diameter,height,material)=>{
+   const mesh=BABYLON.MeshBuilder.CreateCapsule(
+    name,
+    {height,radius:diameter/2,tessellation:10},
+    babylonScene
+   );
+   mesh.position.set(x,y,z);
+   mesh.material=material;
+   mesh.parent=playerVisuals;
+   return mesh;
+  };
+  const sphere=(name,x,y,z,diameter,material,scaleY=1)=>{
+   const mesh=BABYLON.MeshBuilder.CreateSphere(
+    name,
+    {diameter,segments:14},
+    babylonScene
+   );
+   mesh.position.set(x,y,z);
+   mesh.scaling.y=scaleY;
+   mesh.material=material;
+   mesh.parent=playerVisuals;
+   return mesh;
+  };
+  const cylinder=(name,x,y,z,diameterTop,diameterBottom,height,material)=>{
+   const mesh=BABYLON.MeshBuilder.CreateCylinder(
+    name,
+    {height,diameterTop,diameterBottom,tessellation:12},
+    babylonScene
+   );
+   mesh.position.set(x,y,z);
+   mesh.material=material;
+   mesh.parent=playerVisuals;
+   return mesh;
+  };
+
+  capsule("ceo-jacket",0,1.05,0,.68,.9,mat.ceoJacket);
+  cylinder("ceo-skirt",0,.58,0,.48,.68,.48,mat.ceoSkirt);
+  capsule("ceo-blouse",0,1.12,.035,.28,.7,mat.ceoBlouse);
+  sphere("ceo-neck",0,1.53,0,.22,mat.ceoSkin,.8);
+  sphere("ceo-head",0,1.75,0,.48,mat.ceoSkin,1.1);
+  sphere("ceo-hair-cap",0,1.91,-.025,.51,mat.ceoHair,.72);
+  sphere("ceo-hair-back",0,1.66,-.19,.42,mat.ceoHair,1.45);
+  sphere("ceo-hair-side-left",-.22,1.73,-.04,.18,mat.ceoHair,1.7);
+  sphere("ceo-hair-side-right",.22,1.73,-.04,.18,mat.ceoHair,1.7);
+  capsule("ceo-arm-left",-.4,1.1,.015,.19,.64,mat.ceoJacket);
+  capsule("ceo-arm-right",.4,1.1,.015,.19,.64,mat.ceoJacket);
+  capsule("ceo-leg-left",-.17,.25,0,.2,.52,mat.ceoSkirt);
+  capsule("ceo-leg-right",.17,.25,0,.2,.52,mat.ceoSkirt);
+  sphere("ceo-shoe-left",-.17,.055,.07,.22,mat.ceoShoes,.55);
+  sphere("ceo-shoe-right",.17,.055,.07,.22,mat.ceoShoes,.55);
+
+  const initialCameraPosition=playerCollider.position.add(
+   new BABYLON.Vector3(0,3.1,-8)
+  );
+  gameCamera=new BABYLON.FollowCamera(
+   "ceo-follow-camera",
+   initialCameraPosition,
+   babylonScene
+  );
+  gameCamera.radius=8;
+  gameCamera.heightOffset=3.1;
+  gameCamera.rotationOffset=180;
+  gameCamera.cameraAcceleration=.08;
+  gameCamera.maxCameraSpeed=30;
+  gameCamera.lockedTarget=playerCollider;
+  gameCamera.checkCollisions=true;
+  gameCamera.collisionRadius=new BABYLON.Vector3(.35,.35,.35);
  }
 
  /* MAIN BUILDING */
@@ -1397,18 +1713,18 @@ function initBabylon() {
  box("east exterior wall",12.9,2.05,0,.2,4.1,20,mat.wall);
 
  /* OFFICE ROOMS */
- room("Executive Suite",-8,-5,7,6,"#eee9df");
- room("Conference Room",0,-5,7,6,"#e8e4dc");
- room("Marketing",-7,3,7,5,"#f0ece4");
- room("Operations",0,3,7,5,"#ebe7df");
- room("Technology",7,3,7,5,"#f0ece4");
+ room("Executive Suite",-8,-5,7,6,"#eee9df",9);
+ room("Conference Room",0,-5,7,6,"#e8e4dc",9);
+ room("Marketing",-7,3,7,5,"#f0ece4",4);
+ room("Operations",0,3,7,5,"#ebe7df",3);
+ room("Technology",7,3,7,5,"#f0ece4",2);
 
  /* FURNITURE */
- box("CEO desk",-8,.9,-5,3,.16,1.5,mat.wood);
- box("Reception desk",7,.72,-5,3,1,1.1,mat.wood);
- box("Conference table",0,.82,-5,4,.16,1.8,mat.wood);
- box("Breakroom table",0,.7,7.4,3,.14,1.2,mat.wood);
- box("Kitchen counter",3,.65,8.5,3,1.1,.65,mat.beige);
+ registerInteractable(box("CEO desk",-8,.9,-5,3,.16,1.5,mat.wood),"desk","CEO desk");
+ registerInteractable(box("Reception desk",7,.72,-5,3,1,1.1,mat.wood),"desk","Reception desk");
+ registerInteractable(box("Conference table",0,.82,-5,4,.16,1.8,mat.wood),"desk","Conference table");
+ registerInteractable(box("Breakroom table",0,.7,7.4,3,.14,1.2,mat.wood),"desk","Breakroom table");
+ registerInteractable(box("Kitchen counter",3,.65,8.5,3,1.1,.65,mat.beige),"desk","Kitchen counter");
  sofa(-1.7,7.25,3.4);
 
  for(let i=0;i<3;i++) {
@@ -1430,9 +1746,10 @@ function initBabylon() {
  employeePositions.forEach((position,index)=>
   avatar(index,position[0],position[1])
  );
+ createPlayer();
 
  /* CEILING LIGHTING */
- for(let x=-9;x<=9;x+=6) {
+ for(let x=-6;x<=6;x+=6) {
   for(let z=-6;z<=6;z+=6) {
    const light=new BABYLON.PointLight(
     "warm-ceiling-light-"+x+"-"+z,
@@ -1440,7 +1757,7 @@ function initBabylon() {
     babylonScene
    );
    light.diffuse=new BABYLON.Color3(1,.84,.68);
-   light.intensity=.45;
+   light.intensity=.32;
    light.range=9;
   }
  }
@@ -1462,7 +1779,12 @@ function initBabylon() {
    department[1]+". "+department[3];
  });
 
- babylonEngine.runRenderLoop(()=>babylonScene.render());
+ babylonRenderLoop=()=>{
+  if(gameActive) updateGame();
+  babylonScene.render();
+ };
+ startBabylonRenderLoop();
+ attachGameListeners(canvas);
  window.addEventListener("resize",resizeBabylon,{passive:true});
  if(window.ResizeObserver) {
   sceneResizeObserver=new ResizeObserver(resizeBabylon);
@@ -1478,12 +1800,230 @@ function resizeBabylon() {
  }
 }
 
+function startBabylonRenderLoop() {
+ if(!babylonEngine||!babylonRenderLoop||babylonLoopRunning)return;
+ babylonEngine.runRenderLoop(babylonRenderLoop);
+ babylonLoopRunning=true;
+}
+
+function stopBabylonRenderLoop() {
+ if(!babylonEngine||!babylonLoopRunning)return;
+ babylonEngine.stopRenderLoop(babylonRenderLoop);
+ babylonLoopRunning=false;
+}
+
+function attachGameListeners(canvas) {
+ if(gameListenersAttached)return;
+ gameListenersAttached=true;
+
+ window.addEventListener("keydown",event=>{
+  if(!gameActive)return;
+  const key=event.key.length===1?event.key.toLowerCase():event.key;
+  if(key==="Escape") {
+   event.preventDefault();
+   exitGame();
+   return;
+  }
+  if(["w","a","s","d","ArrowUp","ArrowDown","ArrowLeft","ArrowRight"].includes(key)) {
+   event.preventDefault();
+   gameKeys.add(key);
+  } else if(key==="e"&&!event.repeat) {
+   event.preventDefault();
+   interactNearby();
+  }
+ });
+ window.addEventListener("keyup",event=>{
+  const key=event.key.length===1?event.key.toLowerCase():event.key;
+  gameKeys.delete(key);
+ });
+ window.addEventListener("blur",()=>gameKeys.clear());
+
+ document.querySelectorAll("#gamePad [data-move]").forEach(button=>{
+  const key=button.dataset.move;
+  const release=event=>{
+   event.preventDefault();
+   gameKeys.delete(key);
+  };
+  button.addEventListener("pointerdown",event=>{
+   event.preventDefault();
+   if(!gameActive)return;
+   gameKeys.add(key);
+   button.setPointerCapture?.(event.pointerId);
+  });
+  button.addEventListener("pointerup",release);
+  button.addEventListener("pointercancel",release);
+  button.addEventListener("lostpointercapture",release);
+ });
+
+ canvas.addEventListener("contextmenu",event=>event.preventDefault());
+ canvas.addEventListener("pointerdown",event=>{
+  if(!gameActive)return;
+  if(event.pointerType==="touch"||event.button===2) {
+   cameraPointer=event.pointerId;
+   event.preventDefault();
+  }
+ });
+ window.addEventListener("pointermove",event=>{
+  if(!gameActive||cameraPointer!==event.pointerId||!gameCamera)return;
+  gameCamera.rotationOffset+=event.movementX*.22;
+  gameCamera.heightOffset=Math.max(1.6,Math.min(6.5,gameCamera.heightOffset-event.movementY*.035));
+ });
+ const stopCameraDrag=event=>{
+  if(cameraPointer===event.pointerId)cameraPointer=null;
+ };
+ window.addEventListener("pointerup",stopCameraDrag);
+ window.addEventListener("pointercancel",stopCameraDrag);
+ canvas.addEventListener("wheel",event=>{
+  if(!gameActive)return;
+  event.preventDefault();
+  zoomGameCamera(event.deltaY>0?1:-1);
+ },{passive:false});
+}
+
+function updateGame() {
+ if(!playerCollider||!gameCamera)return;
+ const delta=Math.min(babylonEngine.getDeltaTime()/1000,.05);
+ let forward=playerCollider.position.subtract(gameCamera.position);
+ forward.y=0;
+ if(forward.lengthSquared()<.001)forward.set(0,0,1);
+ forward.normalize();
+ const right=BABYLON.Vector3.Cross(BABYLON.Axis.Y,forward).normalize();
+ const direction=BABYLON.Vector3.Zero();
+ if(gameKeys.has("w")||gameKeys.has("ArrowUp"))direction.addInPlace(forward);
+ if(gameKeys.has("s")||gameKeys.has("ArrowDown"))direction.subtractInPlace(forward);
+ if(gameKeys.has("d")||gameKeys.has("ArrowRight"))direction.addInPlace(right);
+ if(gameKeys.has("a")||gameKeys.has("ArrowLeft"))direction.subtractInPlace(right);
+ if(direction.lengthSquared()>.001) {
+  direction.normalize();
+  const distance=4.2*delta;
+  playerCollider.moveWithCollisions(direction.scale(distance));
+  const facing=Math.atan2(direction.x,direction.z);
+  playerCollider.rotation.y=facing;
+  playerVisuals.rotation.y=facing;
+ }
+ playerVisuals.position.set(playerCollider.position.x,0,playerCollider.position.z);
+ updateInteractionPrompt();
+}
+
+function updateInteractionPrompt() {
+ const context=document.getElementById("gameContext");
+ if(!context||!playerCollider)return;
+ let closest=null;
+ let closestScore=Infinity;
+ for(const item of interactables) {
+  const position=item.target.getAbsolutePosition();
+  const dx=position.x-playerCollider.position.x;
+  const dz=position.z-playerCollider.position.z;
+  const distance=Math.hypot(dx,dz);
+  const preference=item.kind==="computer"?.45:item.kind==="employee"?.25:0;
+  const score=distance-preference;
+  if(distance<=3.1&&score<closestScore) {
+   closest=item;
+   closestScore=score;
+  }
+ }
+ currentInteractable=closest;
+ context.textContent=closest
+  ?"Press E / Interact: "+closest.label
+  :"Walk close to an employee, computer, desk, or department entrance.";
+}
+
+let currentInteractable=null;
+
+function interactNearby() {
+ if(!gameActive||!currentInteractable) {
+  const message=document.getElementById("gameMessage");
+  if(message)message.textContent="Nothing nearby to interact with.";
+  return;
+ }
+ const item=currentInteractable;
+ const message=document.getElementById("gameMessage");
+ const context=document.getElementById("gameContext");
+ if(item.kind==="employee") {
+  const department=departments[item.departmentIndex];
+  document.getElementById("employeeName").textContent=department[2];
+  document.getElementById("employeeInfo").textContent=department[1]+". "+department[3];
+  message.textContent=department[2];
+  context.textContent=department[1]+": "+department[3];
+  return;
+ }
+ if(item.kind==="computer") {
+  message.textContent="Opening the CEO dashboard...";
+  setGameActive(false);
+  window.showPage("dashboard");
+  return;
+ }
+ if(item.kind==="department") {
+  window.selectDepartment(item.departmentIndex);
+  setGameActive(false);
+  window.showPage("departments");
+  return;
+ }
+ message.textContent=item.label;
+ context.textContent="Workspace ready. Explore the nearby office or interact with another HQ terminal.";
+}
+window.interactNearby=interactNearby;
+
+function setGameActive(active) {
+ gameActive=active;
+ gameKeys.clear();
+ cameraPointer=null;
+ document.body.classList.toggle("game-active",active);
+ const controls=document.getElementById("gameControls");
+ if(active) {
+  if(!gameCamera||!playerCollider)return;
+  babylonScene.activeCamera=gameCamera;
+  gameCamera.lockedTarget=playerCollider;
+  gameCamera.rotationOffset=180;
+  gameCamera.radius=8;
+  const yaw=playerCollider.rotation.y;
+  gameCamera.position.set(
+   playerCollider.position.x-Math.sin(yaw)*gameCamera.radius,
+   playerCollider.position.y+gameCamera.heightOffset,
+   playerCollider.position.z-Math.cos(yaw)*gameCamera.radius
+  );
+  resizeBabylon();
+  updateInteractionPrompt();
+ } else if(babylonScene&&babylonCamera) {
+  babylonScene.activeCamera=babylonCamera;
+ }
+ if(controls)controls.setAttribute("aria-hidden",String(!active));
+}
+
+window.startGame=function() {
+ window.showPage("simulation");
+ requestAnimationFrame(()=>{
+  initBabylon();
+  resizeBabylon();
+  if(!playerCollider||!gameCamera)return;
+  startBabylonRenderLoop();
+  setGameActive(true);
+ });
+};
+
+window.exitGame=function() {
+ setGameActive(false);
+ window.showPage("dashboard");
+};
+
+window.zoomGameCamera=function(amount) {
+ if(!gameCamera)return;
+ gameCamera.radius=Math.max(3,Math.min(15,gameCamera.radius+amount));
+};
+
 window.resetCamera=function() {
- if(!babylonCamera)return;
- babylonCamera.alpha=Math.PI/2;
- babylonCamera.beta=Math.PI/3;
- babylonCamera.radius=27;
- babylonCamera.setTarget(new BABYLON.Vector3(0,0,0));
+ if(gameActive&&gameCamera) {
+  gameCamera.rotationOffset=180;
+  gameCamera.heightOffset=3.1;
+  gameCamera.radius=8;
+  return;
+ }
+ if(babylonCamera) {
+  babylonCamera.alpha=Math.PI/2;
+  babylonCamera.beta=Math.PI/3;
+  babylonCamera.radius=27;
+  babylonCamera.setTarget(new BABYLON.Vector3(0,0,0));
+ }
 };
 
 window.toggleLabels=function() {
