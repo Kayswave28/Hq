@@ -302,7 +302,7 @@ p,.muted {color:var(--muted);line-height:1.55}
   z-index:5;
 }
 .game-active #gameControls {display:block}
-#gameHint,#gameInfo,#gameExit,#gamePad,#gameInteract,#gameZoom {
+#gameHint,#gameInfo,#gameExit,#gameInteract,#gameView,#bodyControls,#cameraControls {
   position:absolute;
   pointer-events:auto;
 }
@@ -333,41 +333,73 @@ p,.muted {color:var(--muted);line-height:1.55}
 }
 #gameInfo p {margin:6px 0 0;font-size:12px;color:#d4e4f2}
 #gameExit {top:15px;right:15px;background:#803e49}
-#gamePad {
-  left:18px;
+#bodyControls,#cameraControls {
   bottom:18px;
+  padding:8px;
+  border:1px solid #dcbf80;
+  border-radius:16px;
+  background:rgba(77,32,55,.88);
+  color:#fff5f7;
+  text-align:center;
+  box-shadow:0 4px 16px rgba(0,0,0,.24);
+  pointer-events:auto;
+}
+#bodyControls {left:18px}
+#cameraControls {right:18px}
+.game-control-label {
+  display:block;
+  margin-bottom:5px;
+  color:#ffe3a3;
+  font-size:11px;
+  font-weight:bold;
+  letter-spacing:.08em;
+}
+#gamePad,#cameraPad {
+  position:static;
   display:grid;
   grid-template-columns:repeat(3,48px);
   gap:5px;
 }
-#gamePad button,#gameInteract,#gameZoom button {
+#gamePad button,#cameraPad button,#gameInteract,#gameZoom button,#gameView {
   min-width:48px;
   min-height:48px;
   padding:0;
-  border:1px solid rgba(255,255,255,.45);
-  background:rgba(25,42,57,.9);
-  color:white;
+  border:1px solid #e8c988;
+  background:#773c59;
+  color:#fff7f9;
   font-size:20px;
   border-radius:12px;
   touch-action:none;
   user-select:none;
 }
-#gamePad button:active,#gameInteract:active {background:#318bc1}
+#cameraPad button,#gameZoom button {background:#765b40}
+#gamePad button:active,#cameraPad button:active,#gameInteract:active,#gameZoom button:active {background:#b75a83}
+#gamePad button:focus-visible,#cameraPad button:focus-visible,#gameZoom button:focus-visible,
+#gameInteract:focus-visible,#gameView:focus-visible {outline:3px solid white;outline-offset:2px}
 #gameInteract {
-  right:20px;
-  bottom:24px;
+  top:74px;
+  right:15px;
+  bottom:auto;
   width:104px;
-  height:62px;
-  background:rgba(49,139,193,.95);
+  height:48px;
+  background:#a64771;
   font-size:14px;
   font-weight:bold;
 }
+#gameView {
+  top:130px;
+  right:15px;
+  padding:0 10px;
+  font-size:12px;
+  font-weight:bold;
+}
 #gameZoom {
-  right:25px;
-  top:50%;
-  transform:translateY(-50%);
-  display:grid;
+  position:static;
+  display:flex;
+  justify-content:center;
   gap:6px;
+  margin-top:5px;
+  transform:none;
 }
 #gameZoom button {font-size:24px}
 body.game-active {overflow:hidden}
@@ -407,13 +439,24 @@ body.game-active #scene {
 }
 body.game-active #officeCanvas {width:100%;height:100%}
 @media(max-width:600px) {
-  #gameInfo {top:auto;bottom:150px;left:10px;width:min(230px,calc(100% - 20px))}
-  #gameHint {top:58px;left:10px;transform:none;width:calc(100% - 20px);font-size:10px}
+  #gameInfo {top:60px;bottom:auto;left:10px;width:min(210px,calc(100% - 145px))}
+  #gameHint {top:200px;left:10px;transform:none;width:calc(100% - 20px);font-size:10px}
   #gameExit {top:10px;right:10px;padding:8px;font-size:12px}
-  #gamePad {left:10px;bottom:12px;grid-template-columns:repeat(3,43px)}
-  #gamePad button,#gameZoom button {min-width:43px;min-height:43px}
-  #gameInteract {right:10px;bottom:15px}
-  #gameZoom {right:12px}
+  #bodyControls {left:6px;bottom:8px}
+  #cameraControls {right:6px;bottom:8px}
+  #bodyControls,#cameraControls {padding:5px}
+  #gamePad,#cameraPad {grid-template-columns:repeat(3,40px);gap:3px}
+  #gamePad button,#cameraPad button,#gameZoom button {width:40px;height:40px;min-width:40px;min-height:40px}
+  #gameInteract {top:60px;right:10px;bottom:auto;width:90px}
+  #gameView {top:114px;right:10px}
+}
+@media(max-height:500px) {
+  #gameHint {
+    width:1px;
+    height:1px;
+    overflow:hidden;
+    clip-path:inset(50%);
+  }
 }
 </style>
 </head>
@@ -645,15 +688,28 @@ Next step:"></textarea>
           <p id="gameContext">Walk near an employee, computer, desk, or department entrance and press E.</p>
         </div>
         <button id="gameExit" onclick="exitGame()">Exit to Dashboard</button>
-        <div id="gamePad" role="group" aria-label="Movement controls">
-          <span></span><button type="button" data-move="ArrowUp" aria-label="Move forward">▲</button><span></span>
-          <button type="button" data-move="ArrowLeft" aria-label="Move left">◀</button>
-          <button type="button" data-move="ArrowDown" aria-label="Move backward">▼</button>
-          <button type="button" data-move="ArrowRight" aria-label="Move right">▶</button>
+        <button id="gameView" type="button" onclick="toggleGameView()" aria-label="Switch to first-person view">First-person view</button>
+        <div id="bodyControls" role="group" aria-label="Body movement controls">
+          <span class="game-control-label">MOVE CEO</span>
+          <div id="gamePad">
+            <span></span><button type="button" data-move="ArrowUp" aria-label="Move forward">▲</button><span></span>
+            <button type="button" data-move="ArrowLeft" aria-label="Move left">◀</button>
+            <button type="button" data-move="ArrowDown" aria-label="Move backward">▼</button>
+            <button type="button" data-move="ArrowRight" aria-label="Move right">▶</button>
+          </div>
         </div>
-        <div id="gameZoom" role="group" aria-label="Camera zoom controls">
-          <button type="button" onclick="zoomGameCamera(-1)" aria-label="Zoom in">+</button>
-          <button type="button" onclick="zoomGameCamera(1)" aria-label="Zoom out">−</button>
+        <div id="cameraControls" role="group" aria-label="Camera controls">
+          <span id="cameraControlLabel" class="game-control-label">CAMERA ORBIT</span>
+          <div id="cameraPad">
+            <span></span><button type="button" data-look="i" aria-label="Raise camera">▲</button><span></span>
+            <button type="button" data-look="j" aria-label="Look left">◀</button>
+            <button type="button" data-look="k" aria-label="Lower camera">▼</button>
+            <button type="button" data-look="l" aria-label="Look right">▶</button>
+          </div>
+          <div id="gameZoom" role="group" aria-label="Camera zoom controls">
+            <button type="button" onclick="zoomGameCamera(-1)" aria-label="Zoom in">+</button>
+            <button type="button" onclick="zoomGameCamera(1)" aria-label="Zoom out">−</button>
+          </div>
         </div>
         <button id="gameInteract" onclick="interactNearby()">E · Interact</button>
       </div>
@@ -713,6 +769,8 @@ let babylonCamera=null;
 let babylonRenderLoop=null;
 let babylonLoopRunning=false;
 let gameCamera=null;
+let firstPersonCamera=null;
+let firstPerson=false;
 let playerCollider=null;
 let playerVisuals=null;
 let gameActive=false;
@@ -721,9 +779,11 @@ let gameReturnFocus=null;
 let cameraPointer=null;
 const gameKeys=new Set();
 const cameraKeys=new Set();
-const padKeys=new Set();
-const padPulseKeys=new Set();
-const padPulseTimers=new Map();
+const movePointers=new Map();
+const lookPointers=new Map();
+const movePulses=new Set();
+const lookPulses=new Set();
+const pulseTimers=new Map();
 const interactables=[];
 let employees = [];
 let labelsVisible = true;
@@ -1707,6 +1767,13 @@ function initBabylon() {
   gameCamera.lockedTarget=playerCollider;
   gameCamera.checkCollisions=true;
   gameCamera.collisionRadius=new BABYLON.Vector3(.35,.35,.35);
+
+  firstPersonCamera=new BABYLON.UniversalCamera(
+   "ceo-first-person-camera",
+   playerCollider.position.add(new BABYLON.Vector3(0,.65,0)),
+   babylonScene
+  );
+  firstPersonCamera.minZ=.05;
  }
 
  /* MAIN BUILDING */
@@ -1826,11 +1893,51 @@ function stopBabylonRenderLoop() {
 function releaseGameInputs() {
  gameKeys.clear();
  cameraKeys.clear();
- padKeys.clear();
- padPulseKeys.clear();
- for(const timer of padPulseTimers.values())clearTimeout(timer);
- padPulseTimers.clear();
+ movePointers.clear();
+ lookPointers.clear();
+ movePulses.clear();
+ lookPulses.clear();
+ for(const timer of pulseTimers.values())clearTimeout(timer);
+ pulseTimers.clear();
  cameraPointer=null;
+}
+
+function adjustCameraLook(turn,up) {
+ if(firstPerson) {
+  firstPersonCamera.rotation.y+=turn*Math.PI/180;
+  firstPersonCamera.rotation.x=Math.max(-1.25,Math.min(1.25,firstPersonCamera.rotation.x-up));
+ } else {
+  gameCamera.rotationOffset=((gameCamera.rotationOffset+turn)%360+360)%360;
+  gameCamera.heightOffset=Math.max(1.6,Math.min(6.5,gameCamera.heightOffset+up*4));
+ }
+}
+
+function bindGamePad(selector,attribute,pointers,pulses) {
+ document.querySelectorAll(selector).forEach(button=>{
+  const key=button.dataset[attribute];
+  const timerKey=attribute+":"+key;
+  const release=event=>pointers.delete(event.pointerId);
+  button.addEventListener("pointerdown",event=>{
+   if(!gameActive)return;
+   event.preventDefault();
+   pointers.set(event.pointerId,key);
+   button.setPointerCapture?.(event.pointerId);
+   // Register short taps even when no render frame occurs before release.
+   updateGame(1/60,attribute);
+  });
+  button.addEventListener("pointerup",release);
+  button.addEventListener("pointercancel",release);
+  button.addEventListener("lostpointercapture",release);
+  button.addEventListener("click",event=>{
+   if(event.detail!==0||!gameActive)return;
+   pulses.add(key);
+   clearTimeout(pulseTimers.get(timerKey));
+   pulseTimers.set(timerKey,window.setTimeout(()=>{
+    pulses.delete(key);
+    pulseTimers.delete(timerKey);
+   },180));
+  });
+ });
 }
 
 function attachGameListeners(canvas) {
@@ -1848,9 +1955,11 @@ function attachGameListeners(canvas) {
   if(["w","a","s","d","ArrowUp","ArrowDown","ArrowLeft","ArrowRight"].includes(key)) {
    event.preventDefault();
    gameKeys.add(key);
+   if(!event.repeat)updateGame(1/60,"move");
   } else if(["i","j","k","l"].includes(key)) {
    event.preventDefault();
    cameraKeys.add(key);
+   if(!event.repeat)updateGame(1/60,"look");
   } else if(key==="+"||key==="Add") {
    event.preventDefault();
    if(!event.repeat)zoomGameCamera(-1);
@@ -1875,50 +1984,32 @@ function attachGameListeners(canvas) {
   if(document.hidden)releaseGameInputs();
  });
 
- document.querySelectorAll("#gamePad [data-move]").forEach(button=>{
-  const key=button.dataset.move;
-  const release=event=>{
-   event.preventDefault();
-   padKeys.delete(key);
-  };
-  button.addEventListener("pointerdown",event=>{
-   event.preventDefault();
-   if(!gameActive)return;
-   padKeys.add(key);
-   button.setPointerCapture?.(event.pointerId);
-  });
-  button.addEventListener("pointerup",release);
-  button.addEventListener("pointercancel",release);
-  button.addEventListener("lostpointercapture",release);
-  button.addEventListener("click",event=>{
-   if(event.detail!==0||!gameActive)return;
-   padPulseKeys.add(key);
-   clearTimeout(padPulseTimers.get(key));
-   padPulseTimers.set(key,window.setTimeout(()=>{
-    padPulseKeys.delete(key);
-    padPulseTimers.delete(key);
-   },180));
-  });
- });
+ bindGamePad("#gamePad [data-move]","move",movePointers,movePulses);
+ bindGamePad("#cameraPad [data-look]","look",lookPointers,lookPulses);
 
  canvas.addEventListener("contextmenu",event=>event.preventDefault());
  canvas.addEventListener("pointerdown",event=>{
   if(!gameActive)return;
   if(event.pointerType==="touch"||event.button===2) {
-   cameraPointer=event.pointerId;
+   cameraPointer={id:event.pointerId,x:event.clientX,y:event.clientY};
+   canvas.setPointerCapture?.(event.pointerId);
    event.preventDefault();
   }
  });
  window.addEventListener("pointermove",event=>{
-  if(!gameActive||cameraPointer!==event.pointerId||!gameCamera)return;
-  gameCamera.rotationOffset+=event.movementX*.22;
-  gameCamera.heightOffset=Math.max(1.6,Math.min(6.5,gameCamera.heightOffset-event.movementY*.035));
+  if(!gameActive||cameraPointer?.id!==event.pointerId||!gameCamera)return;
+  adjustCameraLook((event.clientX-cameraPointer.x)*.22,(cameraPointer.y-event.clientY)*.00875);
+  cameraPointer.x=event.clientX;
+  cameraPointer.y=event.clientY;
  });
  const stopCameraDrag=event=>{
-  if(cameraPointer===event.pointerId)cameraPointer=null;
+  movePointers.delete(event.pointerId);
+  lookPointers.delete(event.pointerId);
+  if(cameraPointer?.id===event.pointerId)cameraPointer=null;
  };
  window.addEventListener("pointerup",stopCameraDrag);
  window.addEventListener("pointercancel",stopCameraDrag);
+ canvas.addEventListener("lostpointercapture",stopCameraDrag);
  canvas.addEventListener("wheel",event=>{
   if(!gameActive)return;
   event.preventDefault();
@@ -1926,33 +2017,38 @@ function attachGameListeners(canvas) {
  },{passive:false});
 }
 
-function updateGame() {
+function updateGame(deltaOverride=null,only=null) {
  if(!playerCollider||!gameCamera)return;
- const delta=Math.min(babylonEngine.getDeltaTime()/1000,.05);
+ const delta=deltaOverride??Math.min(babylonEngine.getDeltaTime()/1000,.05);
+ const hasPointer=(pointers,key)=>{
+  for(const value of pointers.values())if(value===key)return true;
+  return false;
+ };
+ const looking=key=>cameraKeys.has(key)||lookPulses.has(key)||hasPointer(lookPointers,key);
  let cameraTurn=0;
- if(cameraKeys.has("j"))cameraTurn-=1;
- if(cameraKeys.has("l"))cameraTurn+=1;
- if(cameraTurn) {
-  gameCamera.rotationOffset=((gameCamera.rotationOffset+cameraTurn*100*delta)%360+360)%360;
- }
+ if(looking("j"))cameraTurn-=1;
+ if(looking("l"))cameraTurn+=1;
  let cameraHeight=0;
- if(cameraKeys.has("i"))cameraHeight+=1;
- if(cameraKeys.has("k"))cameraHeight-=1;
- if(cameraHeight) {
-  gameCamera.heightOffset=Math.max(1.6,Math.min(6.5,gameCamera.heightOffset+cameraHeight*2.4*delta));
+ if(looking("i"))cameraHeight+=1;
+ if(looking("k"))cameraHeight-=1;
+ if(only!=="move"&&(cameraTurn||cameraHeight))adjustCameraLook(cameraTurn*100*delta,cameraHeight*.6*delta);
+ if(firstPerson) {
+  firstPersonCamera.position.set(playerCollider.position.x,playerCollider.position.y+.65,playerCollider.position.z);
  }
- let forward=playerCollider.position.subtract(gameCamera.position);
+ let forward=firstPerson
+  ?new BABYLON.Vector3(Math.sin(firstPersonCamera.rotation.y),0,Math.cos(firstPersonCamera.rotation.y))
+  :playerCollider.position.subtract(gameCamera.position);
  forward.y=0;
  if(forward.lengthSquared()<.001)forward.set(0,0,1);
  forward.normalize();
  const right=BABYLON.Vector3.Cross(BABYLON.Axis.Y,forward).normalize();
  const direction=BABYLON.Vector3.Zero();
- const pressed=key=>gameKeys.has(key)||padKeys.has(key)||padPulseKeys.has(key);
+ const pressed=key=>gameKeys.has(key)||movePulses.has(key)||hasPointer(movePointers,key);
  if(pressed("w")||pressed("ArrowUp"))direction.addInPlace(forward);
  if(pressed("s")||pressed("ArrowDown"))direction.subtractInPlace(forward);
  if(pressed("d")||pressed("ArrowRight"))direction.addInPlace(right);
  if(pressed("a")||pressed("ArrowLeft"))direction.subtractInPlace(right);
- if(direction.lengthSquared()>.001) {
+ if(only!=="look"&&direction.lengthSquared()>.001) {
   direction.normalize();
   const distance=4.2*delta;
   playerCollider.moveWithCollisions(direction.scale(distance));
@@ -1960,6 +2056,9 @@ function updateGame() {
   playerVisuals.rotation.y=facing;
  }
  playerVisuals.position.set(playerCollider.position.x,0,playerCollider.position.z);
+ if(firstPerson) {
+  firstPersonCamera.position.set(playerCollider.position.x,playerCollider.position.y+.65,playerCollider.position.z);
+ }
  updateInteractionPrompt();
 }
 
@@ -2022,6 +2121,15 @@ function interactNearby() {
 }
 window.interactNearby=interactNearby;
 
+function updateGameViewControls() {
+ const viewButton=document.getElementById("gameView");
+ viewButton.textContent=firstPerson?"Third-person view":"First-person view";
+ viewButton.setAttribute("aria-label",firstPerson?"Switch to third-person view":"Switch to first-person view");
+ document.getElementById("cameraControlLabel").textContent=firstPerson?"LOOK CAMERA":"CAMERA ORBIT";
+ document.querySelector('#cameraPad [data-look="i"]').setAttribute("aria-label",firstPerson?"Look up":"Raise camera");
+ document.querySelector('#cameraPad [data-look="k"]').setAttribute("aria-label",firstPerson?"Look down":"Lower camera");
+}
+
 function setGameActive(active) {
  const wasActive=gameActive;
  gameActive=active;
@@ -2030,8 +2138,11 @@ function setGameActive(active) {
  const controls=document.getElementById("gameControls");
  if(controls)controls.setAttribute("aria-hidden",String(!active));
  if(active) {
-  if(!gameCamera||!playerCollider)return;
+  if(!gameCamera||!firstPersonCamera||!playerCollider)return;
   babylonScene.activeCamera=gameCamera;
+  firstPerson=false;
+  playerVisuals.setEnabled(true);
+  updateGameViewControls();
   gameCamera.lockedTarget=playerCollider;
   gameCamera.radius=8;
   const yaw=playerVisuals.rotation.y;
@@ -2045,6 +2156,7 @@ function setGameActive(active) {
   updateInteractionPrompt();
   document.getElementById("gameExit")?.focus({preventScroll:true});
  } else if(babylonScene&&babylonCamera) {
+  playerVisuals?.setEnabled(true);
   babylonScene.activeCamera=babylonCamera;
  }
  if(!active&&wasActive) {
@@ -2082,12 +2194,41 @@ window.exitGame=function() {
 
 window.zoomGameCamera=function(amount) {
  if(!gameCamera)return;
- gameCamera.radius=Math.max(3,Math.min(15,gameCamera.radius+amount));
+ if(firstPerson)firstPersonCamera.fov=Math.max(.45,Math.min(1.3,firstPersonCamera.fov+amount*.1));
+ else gameCamera.radius=Math.max(3,Math.min(15,gameCamera.radius+amount));
+};
+
+window.toggleGameView=function() {
+ if(!gameActive||!playerCollider||!gameCamera||!firstPersonCamera)return;
+ releaseGameInputs();
+ firstPerson=!firstPerson;
+ if(firstPerson) {
+  const direction=playerCollider.position.subtract(gameCamera.position);
+  firstPersonCamera.position.set(playerCollider.position.x,playerCollider.position.y+.65,playerCollider.position.z);
+  firstPersonCamera.rotation.set(0,Math.atan2(direction.x,direction.z),0);
+  babylonScene.activeCamera=firstPersonCamera;
+ } else {
+  const yaw=firstPersonCamera.rotation.y;
+  gameCamera.rotationOffset=180+yaw*180/Math.PI;
+  gameCamera.position.set(
+   playerCollider.position.x-Math.sin(yaw)*gameCamera.radius,
+   playerCollider.position.y+gameCamera.heightOffset,
+   playerCollider.position.z-Math.cos(yaw)*gameCamera.radius
+  );
+  babylonScene.activeCamera=gameCamera;
+ }
+ playerVisuals.setEnabled(!firstPerson);
+ updateGameViewControls();
 };
 
 window.resetCamera=function() {
  if(gameActive&&gameCamera) {
   const yaw=playerVisuals.rotation.y;
+  if(firstPerson) {
+   firstPersonCamera.rotation.set(0,yaw,0);
+   firstPersonCamera.fov=.8;
+   return;
+  }
   gameCamera.rotationOffset=180+yaw*180/Math.PI;
   gameCamera.heightOffset=3.1;
   gameCamera.radius=8;
